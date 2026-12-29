@@ -148,18 +148,15 @@ const size = (cv, k = 1) => { const r = cv.getBoundingClientRect(), d = Math.min
 // Scenes that play by themselves keep their own place, o.at, and the page does not move. Reaching for one holds it for a moment.
 const nudge = (o, px) => { if (!o.auto) { scrollBy({ top: px, behavior: 'instant' }); return; } o.at = clamp(o.at + px / (o.long * innerHeight)); o.hold = T + 4; o.back = false; };
 const player = (o) => {
-  const d = o.el.dataset; if (EDIT || !d.auto || !o.el.classList.contains('x-trk')) return; o.auto = true; o.at = 0; o.hold = 0; o.on = true; o.long = Math.max(0.5, parseFloat(o.el.style.getPropertyValue('--len')) || 3); o.secs = o.long * 3 / ((+d.pace || 100) / 100); if (thumb) { o.auto = false; return; }
-  const b = D.createElement('button'), I = { Pause: 'M7 5h4v14H7zM14 5h4v14h-4z', Play: 'M8 5v14l11-7z', 'Play again': 'M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z' }; b.type = 'button'; b.className = 'x-playb'; $('.x-stg', o.el).append(b); let was = '';
-  o.show = () => { const k = !o.on ? 'Play' : o.done ? 'Play again' : 'Pause'; if (k === was) return; was = k; b.setAttribute('aria-label', k); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`; }; o.show();
-  b.addEventListener('click', () => { if (o.done && o.on) { o.back = true; o.done = false; } else o.on = !o.on; o.hold = 0; o.show(); });
+  const d = o.el.dataset; if (EDIT || !d.auto || !o.el.classList.contains('x-trk')) return; o.auto = true; o.at = 0; o.hold = 0; o.long = Math.max(0.5, parseFloat(o.el.style.getPropertyValue('--len')) || 3); o.secs = o.long * 3 / ((+d.pace || 100) / 100); if (thumb) { o.auto = false; return; }
 };
 const play = (o, dt, r) => {
-  const near = r.top < innerHeight * 0.4 && r.bottom > innerHeight * 0.6; if (o.on && near && T >= o.hold) {
+  const near = r.top < innerHeight * 0.4 && r.bottom > innerHeight * 0.6; if (near && T >= o.hold) {
     if (o.back) { o.at -= dt / 0.9; if (o.at <= 0) { o.at = 0; o.back = false; o.hold = T + 0.3; } } // Rewinds before it starts over.
-    else if (o.at < 1) { o.at = Math.min(1, o.at + dt / o.secs); o.end = T; if (o.at < 1) o.done = false; } else if (o.el.dataset.auto === 'loop') { if (T - o.end > 2.5) o.back = true; } else o.done = true;
-  } o.show(); return clamp(o.at);
+    else if (o.at < 1) { o.at = Math.min(1, o.at + dt / o.secs); o.end = T; } else if (o.el.dataset.auto === 'loop') { if (T - o.end > 2.5) o.back = true; }
+  } return clamp(o.at);
 };
-const jump = (o, f) => { if (o.auto) { o.at = clamp(f); o.hold = T + 4; o.back = o.done = false; return; } const r = o.el.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + f * (r.height - innerHeight) + 1, behavior: 'smooth' }); };
+const jump = (o, f) => { if (o.auto) { o.at = clamp(f); o.hold = T + 4; o.back = false; return; } const r = o.el.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + f * (r.height - innerHeight) + 1, behavior: 'smooth' }); };
 const index = (o, n) => { const b = $$('.x-idx button', o.el); b.forEach((x) => x.addEventListener('click', () => jump(o, n > 1 ? +x.dataset.to / (n - 1) : 0))); let cur = -1; return (i) => { if (i === cur) return; cur = i; b.forEach((x, j) => (j === i ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current'))); }; };
 let picId = 0;
 

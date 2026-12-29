@@ -63,7 +63,7 @@ There is also a live backdrop that matches the hour where each visitor is, and m
 ### Video, backgrounds, color and type
 
 - **Video in every scene.** Anywhere a scene takes a picture it takes an uploaded video or a YouTube or Vimeo link. In the museum, the snow globe and the sand the real player stands inside the scene and takes its light. The darkroom and the lens reel draw the picture themselves, so they show a web video's cover. YouTube and Vimeo play on the published site, and Preview shows their still.
-- **Scenes that play by themselves.** Any scene that visitors scroll through can play on its own instead, once or over and over. It takes one screen of the page, starts when visitors reach it, and has a pause button. Set it and its speed in the Features tab.
+- **Scenes that play by themselves.** Any scene that visitors scroll through can play on its own instead, once or over and over. It takes one screen of the page and starts when visitors reach it. Set it and its speed in the Features tab.
 - **A Features menu for every scene.** Its own tab, with a switch for each part: headings, buttons, traffic, moonlight, snow, reflections, hints, whether it reacts to the pointer. Switching a part off keeps what you wrote.
 - **Fill the frame, or show the whole picture.** Set it on any picture or video, one at a time or for a whole gallery, including pictures set into a line of text. A whole picture in a line takes its own shape.
 - **Any background behind any scene.** Pick a backdrop, picture, video or color in the Background tab and the planet, the globe or the city stands in front of it. Backdrops include clouds, open water, light through leaves, folded paper, velvet, a sunburst, spots and out-of-focus lights.
