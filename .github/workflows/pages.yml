@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       pages: write
+      actions: read
       id-token: write
       contents: read
     environment:
@@ -27,6 +28,19 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:pages
+      # With Source set to "Deploy from a branch", GitHub also publishes the raw files on every push. Whichever finishes last
+      # is what visitors see, so wait for that one to finish first. With Source set to GitHub Actions there is nothing to wait for.
+      - name: Let a branch build finish first
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)" != legacy ]; then exit 0; fi
+          for i in $(seq 1 40); do
+            left=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=dynamic" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+            seen=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=dynamic" --jq '.total_count')
+            if [ "$left" = 0 ] && { [ "$seen" != 0 ] || [ "$i" -gt 6 ]; }; then exit 0; fi
+            sleep 6
+          done
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
