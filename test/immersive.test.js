@@ -115,3 +115,10 @@ test('stats: charts follow their numbers, and a graph keeps the values it was gi
   for (const items of [[], [{ points: '5' }], [{ points: '0, 0, 0' }], [{ points: '-4, -9' }]]) for (const variant of ['flat', 'bars3']) assert.doesNotMatch(html(doc([toGrid(newSection('graph', { variant, items }))])), /NaN|undefined|Infinity/);
   assert.match(html(doc([toGrid(newSection('monuments', { items: [{ value: '1' }] }))])), /data-floor="solid"/);
 });
+test('scenes can play by themselves, and typed numbers are read however they are written', async () => {
+  const { figuresIn } = await import('../shared/stats.js'); const same = (s, l) => assert.deepEqual(figuresIn(s), l, s);
+  same('5 9 14', [5, 9, 14]); same('5\n9', [5, 9]); same('5,9,14', [5, 9, 14]); same('$1,200, $1,500', [1200, 1500]); same('1,200 1,500', [1200, 1500]); same('120,190,270', [120, 190, 270]); same('-4%, 2.5%', [-4, 2.5]); same('', []);
+  assert.match(html(doc([toGrid(newSection('figures', { items: [{ value: '9', show: 'line' }] }))])), /x-ch2 spark/);
+  for (const t of SCENES) { const f = SECTIONS[t].fields.find((x) => x.key === 'play'); if (!f) continue; const mk = (play) => html(doc([toGrid(newSection(t, { heading: 'Hi', words: 'a b', images: [{ media: 'demo:arch' }], play }))])); assert.doesNotMatch(mk('scroll'), /x-auto/, t); assert.match(mk('loop'), /data-auto="loop" data-pace="100" class="x-scn x-auto/, t); }
+  assert.ok(SCENES.filter((t) => SECTIONS[t].fields.some((x) => x.key === 'play')).length >= 18);
+});

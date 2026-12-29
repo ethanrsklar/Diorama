@@ -35,6 +35,11 @@ const FEATURES = {
 };
 const withFeatures = (all) => {
   for (const [k, d] of Object.entries(all)) {
+    // Anything that visitors scroll through can also play by itself, on one screen.
+    if (d.fields.some((x) => ['len', 'per'].includes(x.key)) || k === 'sideways') {
+      d.fields = [...d.fields, { key: 'play', type: 'select', label: 'How it plays', hint: 'By itself takes one screen of the page and starts when visitors reach it. They get a pause button.', options: [['scroll', 'As visitors scroll'], ['once', 'By itself, once'], ['loop', 'By itself, over and over']], def: 'scroll' }, { key: 'pace', type: 'range', label: 'Playing speed', min: 25, max: 300, step: 5, unit: '%', def: 100, when: (s) => s.play !== 'scroll' }];
+      const by = d.render; d.render = (c, s) => { const h = by(c, s); return s.play === 'scroll' ? h : h.replace('class="x-scn', `data-auto="${s.play}" data-pace="${s.pace}" class="x-scn x-auto`).replace('Plays as visitors scroll. Press Preview to try it.', 'Plays by itself. Press Preview to see it.'); };
+    }
     const f = Object.entries(FEATURES[k] || {}).map(([p, l]) => [p, typeof l === 'string' ? l : common[p]]), draw = d.render; if (!f.length) continue;
     d.fields = [...d.fields, { key: 'off', type: 'parts', label: 'Features', options: f, def: '', hidden: true }];
     d.render = (c, s) => { const h = draw(c, s); return s.off ? h.replace(`class="x-scn`, `data-off="${s.off}" class="x-scn ${s.off.split(' ').map((p) => 'xno-' + p).join(' ')}`) : h; };

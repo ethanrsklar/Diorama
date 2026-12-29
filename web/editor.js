@@ -325,7 +325,7 @@ function BlockTabs({ S, s, b, c, cmd, phone, tablet }) {
   const place = (k, v) => (tablet ? S.update((x) => { const t = tabletOn(S.findSection(x, s.id)); const y = t?.blocks.find((q) => q.id === b.id); if (y) y[k] = v; }) : edit((y) => { y[k] = v; }));
   const T = {
     Content: () => html`${N(of('Content'))}${F('Content')}`,
-    ...(isScene(d) ? { Features: () => html`<${Features} d=${d} v=${q} set=${(k, v) => edit((y) => { y.sec[k] = v; })} />` } : {}),
+    ...(isScene(d) ? { Features: () => html`<${Features} c=${c} d=${d} v=${q} set=${(k, v, live) => edit((y) => { y.sec[k] = v; }, live && 'n' + k)} />` } : {}),
     Design: () => html`${N(of('Design'))}${F('Design')}`,
     Layout: () => html`${d?.variants?.length > 1 && html`<div class="f" role="group" aria-label="Layout"><span>Layout</span><div class="radios">${d.variants.map(([k, l]) => html`<button type="button" aria-pressed=${q.variant === k} onClick=${() => edit((y) => { y.sec.variant = k; })}>${l}</button>`)}</div></div>`}${N(of('Layout'))}${d && html`<${Fields} c=${c} fields=${pick('align')} value=${q.style} onChange=${(k, v) => edit((y) => { y.sec.style[k] = v; })} />`}
       <div class="f" role="group" aria-label="Place on the grid"><span>${phone && s.phone === 'custom' ? 'Place on the phone grid' : tablet ? 'Place on the tablet grid' : 'Place on the grid'}</span><div class="place">${P.map(([k, l, lo, hi]) => html`<label>${l}<input type="number" value=${at(k) + off(k)} min=${lo + off(k)} max=${hi} onChange=${(e) => { const v = Math.round(+e.target.value) - off(k); if (Number.isFinite(v)) place(k, Math.max(lo, Math.min(hi, v))); }} /></label>`)}</div></div>
@@ -343,11 +343,11 @@ function BlockList({ S, s, choose, add }) {
 
 /* ---------- floating section editor ---------- */
 // Everything in a scene that can be on or off, in one place: its own switches first, then the parts it is made of.
-const isScene = (d) => !!d?.scene, featured = (d, f) => isScene(d) && f.type === 'toggle';
-function Features({ d, v, set }) {
-  const own = d.fields.filter((f) => featured(d, f) && !f.hidden && (!f.when || f.when(v))), parts = d.fields.find((f) => f.type === 'parts'), off = (v.off || '').split(' ').filter(Boolean);
+const isScene = (d) => !!d?.scene, PLAY = ['play', 'pace'], featured = (d, f) => isScene(d) && (f.type === 'toggle' || PLAY.includes(f.key));
+function Features({ d, v, set, c }) {
+  const own = d.fields.filter((f) => featured(d, f) && !PLAY.includes(f.key) && !f.hidden && (!f.when || f.when(v))), parts = d.fields.find((f) => f.type === 'parts'), off = (v.off || '').split(' ').filter(Boolean);
   const Switch = (label, hint, on, flip) => html`<label class="f tog feat"><input type="checkbox" checked=${on} onChange=${(e) => flip(e.target.checked)} /><span>${label}${hint && html`<small>${hint}</small>`}</span></label>`;
-  return html`<p class="lede">Switch off anything this scene does not need. Nothing you wrote is lost, and switching it on brings it back.</p>${own.map((f) => Switch(f.label, f.hint, !!v[f.key], (x) => set('' + f.key, x)))}${parts && parts.options.map(([k, l]) => Switch(l, '', !off.includes(k), (x) => set('off', x ? off.filter((y) => y !== k).join(' ') : [...off, k].join(' '))))}${off.length > 0 && html`<button type="button" class="b ghost wide" onClick=${() => set('off', '')}>Switch every part back on</button>`}`;
+  return html`<${Fields} c=${c} fields=${d.fields.filter((f) => PLAY.includes(f.key))} value=${v} onChange=${set} /><p class="lede">Switch off anything this scene does not need. Nothing you wrote is lost, and switching it on brings it back.</p>${own.map((f) => Switch(f.label, f.hint, !!v[f.key], (x) => set('' + f.key, x)))}${parts && parts.options.map(([k, l]) => Switch(l, '', !off.includes(k), (x) => set('off', x ? off.filter((y) => y !== k).join(' ') : [...off, k].join(' '))))}${off.length > 0 && html`<button type="button" class="b ghost wide" onClick=${() => set('off', '')}>Switch every part back on</button>`}`;
 }
 const LAYOUT = new Set(['height', 'pos', 'size', 'columns', 'cols', 'gap', 'ratio', 'captions', 'split', 'shape', 'valign', 'rows', 'mrows', 'fill', 'vpos', 'guide', 'tablet', 'phone', 'stack', 'showImage', 'showText', 'showDate', 'showPrice', 'monday', 'flip', 'lightbox', 'autoplay', 'speed', 'angle', 'reverse', 'mark', 'outline', 'mono', 'start', 'len', 'per', 'osize', 'index', 'ghost', 'tip', 'brush', 'linger', 'whole', 'spread', 'drift', 'when', 'grav', 'depth', 'mess', 'voice', 'key', 'tall', 'wind', 'cuts', 'deep']);
 const LOOK = new Set(['overlay', 'treat', 'zoom', 'pshape', 'bshape', 'look', 'form', 'mat', 'logo', 'spin', 'follow', 'dim', 'cut', 'bend', 'ink', 'line', 'lamp', 'safe', 'mono', 'mix', 'cars', 'seed', 'sea', 'clouds', 'stars', 'wall', 'flake', 'much', 'floor']);
@@ -360,7 +360,7 @@ function SectionTabs({ S, s, c, choose, add, swap }) {
   const set = (k, v, live) => S.update((x) => { const t = S.findSection(x, s.id); t[k] = v; if (k === 'tablet' && v === 'custom') tabletOn(t); }, live && s.id + k);
   const setStyle = (k, v, live) => S.update((x) => { S.findSection(x, s.id).style[k] = v; }, live && s.id + 'st' + k);
   const F = (fields) => html`<${Fields} c=${c} fields=${fields} value=${s} onChange=${set} />`; const ST = (fields) => html`<${Fields} c=${c} fields=${fields} value=${s.style} onChange=${setStyle} />`;
-  const inside = (s.blocks || []).filter((b) => isScene(b.sec && SECTIONS[b.sec.type])), feats = isScene(d) ? html`<${Features} d=${d} v=${s} set=${set} />` : inside.map((b) => html`${inside.length > 1 && html`<h3>${SECTIONS[b.sec.type].label}</h3>`}<${Features} d=${SECTIONS[b.sec.type]} v=${b.sec} set=${(k, v) => S.update((x) => { const y = S.findSection(x, s.id).blocks.find((z) => z.id === b.id); if (y) y.sec[k] = v; })} />`);
+  const inside = (s.blocks || []).filter((b) => isScene(b.sec && SECTIONS[b.sec.type])), feats = isScene(d) ? html`<${Features} c=${c} d=${d} v=${s} set=${set} />` : inside.map((b) => html`${inside.length > 1 && html`<h3>${SECTIONS[b.sec.type].label}</h3>`}<${Features} c=${c} d=${SECTIONS[b.sec.type]} v=${b.sec} set=${(k, v, live) => S.update((x) => { const y = S.findSection(x, s.id).blocks.find((z) => z.id === b.id); if (y) y.sec[k] = v; }, live && b.id + k)} />`);
   const T = {
     Content: () => html`<${BlockList} S=${S} s=${s} choose=${choose} add=${add} />${canSplit(unwrap(s)) && html`<div class="f note"><small>This content is one block. Split it to move its heading, text and buttons on their own.</small><div class="stackb"><button type="button" class="b ghost" onClick=${() => swap(split(unwrap(s)))}>Split into separate blocks</button></div></div>`}`,
     ...(isScene(d) || inside.length ? { Features: () => feats } : {}),

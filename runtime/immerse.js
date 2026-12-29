@@ -145,7 +145,21 @@ const prep = (el, key, src) => GL.warm(key + tag(el), flags(el) + EYE + src);
 const full = (im) => !!im && im.hasAttribute('data-whole'); // This picture should show all of itself.
 const cover = (ctx, im, w, h, whole) => { const iw = im.naturalWidth || im.videoWidth, ih = im.naturalHeight || im.videoHeight; if (!iw) return; const k = (whole || full(im) ? Math.min : Math.max)(w / iw, h / ih), f = (getComputedStyle(im).objectPosition.match(/[\d.]+%/g) || ['50%', '50%']).map(parseFloat); ctx.drawImage(im, (w - iw * k) * f[0] / 100, (h - ih * k) * f[1] / 100, iw * k, ih * k); };
 const size = (cv, k = 1) => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1) * k, w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return [w, h, d]; };
-const jump = (o, f) => { const r = o.el.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + f * (r.height - innerHeight) + 1, behavior: 'smooth' }); };
+// Scenes that play by themselves keep their own place, o.at, and the page does not move. Reaching for one holds it for a moment.
+const nudge = (o, px) => { if (!o.auto) { scrollBy({ top: px, behavior: 'instant' }); return; } o.at = clamp(o.at + px / (o.long * innerHeight)); o.hold = T + 4; o.back = false; };
+const player = (o) => {
+  const d = o.el.dataset; if (EDIT || !d.auto || !o.el.classList.contains('x-trk')) return; o.auto = true; o.at = 0; o.hold = 0; o.on = true; o.long = Math.max(0.5, parseFloat(o.el.style.getPropertyValue('--len')) || 3); o.secs = o.long * 3 / ((+d.pace || 100) / 100); if (thumb) { o.auto = false; return; }
+  const b = D.createElement('button'), I = { Pause: 'M7 5h4v14H7zM14 5h4v14h-4z', Play: 'M8 5v14l11-7z', 'Play again': 'M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z' }; b.type = 'button'; b.className = 'x-playb'; $('.x-stg', o.el).append(b); let was = '';
+  o.show = () => { const k = !o.on ? 'Play' : o.done ? 'Play again' : 'Pause'; if (k === was) return; was = k; b.setAttribute('aria-label', k); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`; }; o.show();
+  b.addEventListener('click', () => { if (o.done && o.on) { o.back = true; o.done = false; } else o.on = !o.on; o.hold = 0; o.show(); });
+};
+const play = (o, dt, r) => {
+  const near = r.top < innerHeight * 0.4 && r.bottom > innerHeight * 0.6; if (o.on && near && T >= o.hold) {
+    if (o.back) { o.at -= dt / 0.9; if (o.at <= 0) { o.at = 0; o.back = false; o.hold = T + 0.3; } } // Rewinds before it starts over.
+    else if (o.at < 1) { o.at = Math.min(1, o.at + dt / o.secs); o.end = T; if (o.at < 1) o.done = false; } else if (o.el.dataset.auto === 'loop') { if (T - o.end > 2.5) o.back = true; } else o.done = true;
+  } o.show(); return clamp(o.at);
+};
+const jump = (o, f) => { if (o.auto) { o.at = clamp(f); o.hold = T + 4; o.back = o.done = false; return; } const r = o.el.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + f * (r.height - innerHeight) + 1, behavior: 'smooth' }); };
 const index = (o, n) => { const b = $$('.x-idx button', o.el); b.forEach((x) => x.addEventListener('click', () => jump(o, n > 1 ? +x.dataset.to / (n - 1) : 0))); let cur = -1; return (i) => { if (i === cur) return; cur = i; b.forEach((x, j) => (j === i ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current'))); }; };
 let picId = 0;
 
@@ -226,7 +240,7 @@ S.grow = (o) => { o.run = (p) => { const inside = p > 0.55; if (inside !== o.in)
 S.reel = (o) => {
   const { el } = o, kind = el.dataset.kind, n = +el.dataset.n, bend = +el.dataset.bend / 100, cards = $$('.x-card', el), ghosts = $$('.x-ghost span', el), says = $$('.x-says p', el), mark = index(o, n), stg = $('.x-stg', el), cv = $('canvas', el); let drag = null, moved = 0;
   // Dragging across the scene moves the page, so scrolling and dragging never disagree.
-  if (!EDIT) { stg.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button || e.target.closest('.x-idx')) return; drag = [e.clientX, e.clientY]; moved = 0; }); addEventListener('pointermove', (e) => { if (!drag) return; const dx = drag[0] - e.clientX, dy = drag[1] - e.clientY; drag = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy); scrollBy({ top: (kind === 'drum' ? dy : dx) * 1.6, behavior: 'instant' }); }); addEventListener('pointerup', () => { drag = null; }); stg.addEventListener('click', (e) => { if (moved > 8) { e.preventDefault(); e.stopPropagation(); } moved = 0; }, true); stg.addEventListener('dragstart', (e) => e.preventDefault()); }
+  if (!EDIT) { stg.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button || e.target.closest('.x-idx')) return; drag = [e.clientX, e.clientY]; moved = 0; }); addEventListener('pointermove', (e) => { if (!drag) return; const dx = drag[0] - e.clientX, dy = drag[1] - e.clientY; drag = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy); nudge(o, (kind === 'drum' ? dy : dx) * 1.6); }); addEventListener('pointerup', () => { drag = null; }); stg.addEventListener('click', (e) => { if (moved > 8) { e.preventDefault(); e.stopPropagation(); } moved = 0; }, true); stg.addEventListener('dragstart', (e) => e.preventDefault()); }
   let hits = []; if (cv && kind === 'lens') { const at = (e) => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = Math.abs(e.clientY - r.top - r.height / 2); return hits.find((q) => x >= q.a && x <= q.b && y < r.height * 0.42); }; cv.addEventListener('click', (e) => { const q = at(e), a = q && cards[q.i]; if (a && a.href) a.click(); }); cv.addEventListener('pointermove', (e) => { const q = at(e); cv.style.cursor = q && cards[q.i].href ? 'pointer' : 'grab'; }); }
   o.run = (p) => {
     const at = p * (n - 1), on = Math.round(at), vh = stg.clientHeight, vw = stg.clientWidth; mark(on); says.forEach((x, i) => x.classList.toggle('on', i === on));
@@ -248,7 +262,7 @@ S.reel = (o) => {
 
 S.deck = (o) => { const l = $$('.x-dc', o.el), toss = o.el.classList.contains('xk-toss'); if (EDIT) return; l.forEach((x, i) => x.style.setProperty('--r', ((i * 47) % 7) - 3)); o.run = () => { const h = innerHeight, r = l.map((x) => x.getBoundingClientRect().top); l.forEach((x, i) => { x.style.setProperty('--q', (l[i + 1] ? clamp(1 - (r[i + 1] - h * 0.14) / (h * 0.8)) : 0).toFixed(3)); if (toss) x.style.setProperty('--e', ease(clamp((h * 1.02 - r[i]) / (h * 0.8))).toFixed(3)); }); }; };
 
-S.sideways = (o) => { const row = $('.x-row', o.el), l = $$('.x-pan', o.el); if (EDIT) return; const fitLen = () => { const w = row.scrollWidth - innerWidth; o.el.style.height = w > 0 ? `${w * 1.05 + innerHeight}px` : ''; }; fitLen(); addEventListener('resize', fitLen); addEventListener('load', fitLen); if (D.fonts) D.fonts.ready.then(fitLen);
+S.sideways = (o) => { const row = $('.x-row', o.el), l = $$('.x-pan', o.el); if (EDIT) return; const fitLen = () => { if (o.el.classList.contains('x-auto')) return; const w = row.scrollWidth - innerWidth; o.el.style.height = w > 0 ? `${w * 1.05 + innerHeight}px` : ''; }; fitLen(); addEventListener('resize', fitLen); addEventListener('load', fitLen); if (D.fonts) D.fonts.ready.then(fitLen);
   o.run = (p) => { row.style.transform = `translate3d(${-p * Math.max(0, row.scrollWidth - innerWidth)}px,0,0)`; if ('drift' in o.el.dataset) l.forEach((x) => { const r = x.getBoundingClientRect(); if (r.right > 0 && r.left < innerWidth) x.style.setProperty('--d', (((r.left + r.width / 2) / innerWidth - 0.5) * -2).toFixed(3)); }); };
   row.addEventListener('focusin', (e) => { const x = e.target.closest('.x-pan'), w = row.scrollWidth - innerWidth; if (x && w > 0) { $('.x-stg', o.el).scrollLeft = 0; jump(o, clamp((x.offsetLeft - 60) / w)); } }); };
 
@@ -324,7 +338,7 @@ let hiss = null; const setHiss = (v) => { if (!sounding) { if (hiss) hiss.gain.v
 S.dial = (o) => {
   const { el } = o, n = +el.dataset.n, F = el.dataset.f.split(',').map(Number), st = $$('.x-st', el), im = st.map((x) => $('.x-sp:not(.film) img', x)), txt = st.map((x) => $$('.h1,.lead,.x-fq', x).map((q) => [q, q.innerHTML, q.textContent])), band = $('.x-band', el), dial = $('.x-dl', el), cv = $('canvas', el), bt = $$('.x-pre button', el), GAP = 210, lo = Math.floor(Math.min(...F)) - 4, hi = Math.ceil(Math.max(...F)) + 4, PX = 34, G = '/\\|-_=+*:.<>'; let clr = -1, drag = null, was = -1; void GAP;
   let h = ''; for (let f = lo; f <= hi; f += 0.5) h += `<i style="left:${(f - lo) * PX}px"${f % 1 ? '' : f % 2 ? ' class="m"' : ' class="b"'}>${f % 2 ? '' : `<span>${f}</span>`}</i>`; F.forEach((f, i) => { h += `<u style="left:${(f - lo) * PX}px">${i + 1}</u>`; }); band.innerHTML = h;
-  bt.forEach((b) => b.addEventListener('click', () => jump(o, n > 1 ? +b.dataset.to / (n - 1) : 0))); if (!EDIT) { dial.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; drag = e.clientX; dial.setPointerCapture(e.pointerId); }); dial.addEventListener('pointermove', (e) => { if (drag === null) return; const dx = drag - e.clientX; drag = e.clientX; const r = el.getBoundingClientRect(), span = (Math.max(...F) - Math.min(...F)) * PX || 1; scrollBy({ top: dx / span * (r.height - innerHeight), behavior: 'instant' }); }); const end = () => { drag = null; }; dial.addEventListener('pointerup', end); dial.addEventListener('pointercancel', end); }
+  bt.forEach((b) => b.addEventListener('click', () => jump(o, n > 1 ? +b.dataset.to / (n - 1) : 0))); if (!EDIT) { dial.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; drag = e.clientX; dial.setPointerCapture(e.pointerId); }); dial.addEventListener('pointermove', (e) => { if (drag === null) return; const dx = drag - e.clientX; drag = e.clientX; const r = el.getBoundingClientRect(), span = (Math.max(...F) - Math.min(...F)) * PX || 1; nudge(o, dx / span * (o.auto ? o.long * innerHeight : r.height - innerHeight)); }); const end = () => { drag = null; }; dial.addEventListener('pointerup', end); dial.addEventListener('pointercancel', end); }
   const noise = D.createElement('canvas'), nx = noise.getContext('2d'); noise.width = 220; noise.height = 124; const nd = nx.createImageData(220, 124);
   o.run = (p) => {
     const at = p * (n - 1), i = Math.round(at), off = Math.abs(at - i), clear = 1 - ease(clamp((off - 0.12) / 0.26)), f0 = Math.floor(at), fr = lerp(F[f0], F[Math.min(n - 1, f0 + 1)], at - f0); band.style.transform = `translateX(${-(fr - lo) * PX}px)`; setHiss(o.rect.top < innerHeight * 0.6 && o.rect.bottom > innerHeight * 0.4 ? 1 - clear : 0);
@@ -414,7 +428,7 @@ const pull = (img, cb) => { if (!img) return; const im = new Image(); if (full(i
 const surface = (w, h) => { const c = D.createElement('canvas'); c.width = w; c.height = h; return { id: 't' + picId++, v: 0, src: c, x: c.getContext('2d', { willReadFrequently: w <= 16 }) }; };
 const fill = (x, im, X, Y, w, h) => { if (full(im)) { const k = Math.min(w / im.naturalWidth, h / im.naturalHeight), a = im.naturalWidth * k, b = im.naturalHeight * k; x.drawImage(im, X + (w - a) / 2, Y + (h - b) / 2, a, b); return; } const k = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / k, sh = h / k; x.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, X, Y, w, h); };
 // Dragging sideways moves the page, as it does on the reel.
-const pullPage = (o, el, k = 1.6) => { if (EDIT) return; let at = null, far = 0; el.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button || e.target.closest('a,.x-idx,.btns')) return; at = e.clientX; far = 0; }); addEventListener('pointermove', (e) => { if (at === null) return; const d = at - e.clientX; at = e.clientX; far += Math.abs(d); scrollBy({ top: d * k, behavior: 'instant' }); }); addEventListener('pointerup', () => { at = null; }); el.addEventListener('dragstart', (e) => e.preventDefault()); };
+const pullPage = (o, el, k = 1.6) => { if (EDIT) return; let at = null, far = 0; el.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button || e.target.closest('a,.x-idx,.btns')) return; at = e.clientX; far = 0; }); addEventListener('pointermove', (e) => { if (at === null) return; const d = at - e.clientX; at = e.clientX; far += Math.abs(d); nudge(o, d * k); }); addEventListener('pointerup', () => { at = null; }); el.addEventListener('dragstart', (e) => e.preventDefault()); };
 const lines = (h) => { const cs = getComputedStyle(h), t = h.innerText || h.textContent, up = cs.textTransform; return { font: (px) => `${cs.fontWeight} ${px}px ${cs.fontFamily}`, l: (up === 'uppercase' ? t.toUpperCase() : up === 'lowercase' ? t.toLowerCase() : t).split('\n').map((x) => x.trim()).filter(Boolean) }; };
 
 /* The words become a map of distances, which the shader reads as towers. */
@@ -875,7 +889,7 @@ function step(dt) {
   for (const l of lives) l.step(dt);
   for (const o of scenes) {
     const r = (o.rect = o.el.getBoundingClientRect()); if (!o.run || r.bottom < -100 || r.top > innerHeight + 100) { o.seen = false; continue; }
-    const trk = o.el.classList.contains('x-trk'), goal = EDIT || !trk ? (trk || o.type === 'grow' ? o.still : 0) : clamp(-r.top / Math.max(1, r.height - innerHeight)); o.goal = goal; o.p = o.seen ? lerp(o.p, goal, 1 - Math.pow(0.0008, dt)) : goal; o.seen = true; if (Math.abs(o.p - goal) < 0.0002) o.p = goal; if (has(o.el, 'pointer')) o.run(o.p, dt); else { const was = { ...P }; Object.assign(P, { x: 0, y: 0, sx: 0, sy: 0, at: -9e9 }); try { o.run(o.p, dt); } finally { Object.assign(P, was); } }
+    const trk = o.el.classList.contains('x-trk'), goal = o.auto && trk ? play(o, dt, r) : EDIT || !trk ? (trk || o.type === 'grow' ? o.still : 0) : clamp(-r.top / Math.max(1, r.height - innerHeight)); o.goal = goal; o.p = o.seen ? lerp(o.p, goal, 1 - Math.pow(0.0008, dt)) : goal; o.seen = true; if (Math.abs(o.p - goal) < 0.0002) o.p = goal; if (has(o.el, 'pointer')) o.run(o.p, dt); else { const was = { ...P }; Object.assign(P, { x: 0, y: 0, sx: 0, sy: 0, at: -9e9 }); try { o.run(o.p, dt); } finally { Object.assign(P, was); } }
   }
 }
 let slowTick = 0;
@@ -888,7 +902,7 @@ function frame(now) {
 function scan(isThumb) {
   thumb = !!isThumb; scenes = scenes.filter((o) => o.el.isConnected || (o.off && o.off(), false)); lives = lives.filter((o) => o.el.isConnected);
   $$('.x-live').forEach((el) => { if (!el.x) { el.x = true; const o = live(el); if (o) lives.push(o); } });
-  if (moving) $$('.x-scn').forEach((el) => { if (el.x) return; el.x = true; const o = { el, type: el.dataset.scene, still: +el.dataset.still, p: 0, rect: el.getBoundingClientRect() }; if (S[o.type]) { S[o.type](o); scenes.push(o); } });
+  if (moving) $$('.x-scn').forEach((el) => { if (el.x) return; el.x = true; const o = { el, type: el.dataset.scene, still: +el.dataset.still, p: 0, rect: el.getBoundingClientRect() }; if (S[o.type]) { S[o.type](o); player(o); scenes.push(o); } });
   // Thumbnails draw a few frames, then stop, so a page full of them stays light.
   if (thumb) { running = false; let n = 0; const go = () => { T += 0.6; quality = 0.6; try { step(0.4); } catch (e) {} if (++n < 7) setTimeout(go, n < 3 ? 60 : 450); else GL.free(); }; setTimeout(go, 80); return; }
   const need = scenes.length || lives.length || ticks.length || $('.x-hud');

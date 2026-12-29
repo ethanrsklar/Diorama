@@ -80,7 +80,7 @@ html:not(.imm) .x-reveal .x-copy{position:absolute;bottom:0}.x-rv{position:relat
 .x-ch:nth-child(even) .x-chm{background:var(--a2)}
 .imm .x-ch{position:absolute;inset:0;min-height:0;--e:0;--q:0;z-index:var(--i)}
 .imm .x-ch .x-copy{opacity:var(--t,0);transform:translateY(calc((1 - var(--t,0))*34px))}
-.imm .x-chapters .x-idx{z-index:40;color:#fff}
+.imm .x-chapters .x-idx{z-index:150;color:#fff}
 .imm .xt-fade .x-chm{opacity:var(--e);transform:scale(calc(1.14 - var(--e)*.08 - var(--q)*.06))}
 .imm .xt-wipe .x-chm{clip-path:inset(calc((1 - var(--e))*100%) 0 0 0);transform:translateY(calc(var(--q)*-12%))}
 .imm .xt-iris .x-chm{clip-path:circle(calc(var(--e)*75vmax) at 50% 50%)}
@@ -474,6 +474,9 @@ body:has(.x-hud):has(.x-snd) .x-snd{bottom:44px}
 @media(max-width:720px){.x-gv{top:92px;translate:none;width:auto;right:var(--gut)}.x-gr b{font-size:clamp(3rem,17vw,5rem)!important}.many{display:flex;flex-wrap:wrap;gap:0 26px}.many .x-gx,.many .x-gn{flex-basis:100%}.many .x-gr b{font-size:clamp(1.8rem,9vw,3rem)!important}}
 
 @media(min-width:721px){.imm:not(.ps-edit) .x-graph .x-lead0{bottom:auto;top:50%;translate:0 -50%;padding-block:0;width:min(40vw,34rem);box-sizing:border-box;padding-right:0}.imm .x-graph .x-lead0 .h1{font-size:calc(clamp(2.4rem,4.6vw,4.8rem)*var(--hs,1))}}@media(max-width:720px){.imm:not(.ps-edit) .x-graph .x-lead0{bottom:auto;top:92px;padding-block:0}}
+
+/* ---------- scenes that play by themselves ---------- */
+.imm .x-trk.x-auto{height:100svh}.x-playb{position:absolute;z-index:200;right:calc(var(--gut) - 12px);top:clamp(70px,12svh,104px);width:44px;height:44px;padding:12px;border:0;border-radius:50%;background:color-mix(in srgb,var(--bg) 70%,transparent);color:var(--fg);cursor:pointer;opacity:.6;transition:opacity .2s}.x-playb:is(:hover,:focus-visible){opacity:1}.x-playb svg{display:block;width:100%;height:100%;fill:currentColor}.x-flat .x-playb,html:not(.imm) .x-playb{display:none}
 
 /* ---------- features that are switched off ---------- */
 .xno-title :is([data-r=heading],.x-lead0>:is(h1,h2),.x-mid>:is(h1,h2),.x-room>div>:is(h1,h2),.x-copy>:is(h1,h2),.x-stg>:is(.x-top,.x-giant),.x-stg .x-tt,.x-cov>*,.x-wh>:is(h1,h2),.x-first,.x-part),.xno-text :is(.x-lead0,.x-mid,.x-cap,.x-copy,.x-room>div,.k-words)>.lead,.xno-text :is(.x-stg>.intro,.x-wh>.intro,.x-says,.x-pg .pre,.x-under .pre),.xno-btns .btns,.xno-tip :is(.x-tip,.x-tip2),.xno-list .x-idx,.xno-end :is(.x-out,.x-end,.x-fin,.x-over),.xno-intro .x-intro,.xno-pics :is(.x-inl,.x-plc>.x-pic),.xno-labels .x-pin span,.xno-note .x-note,.xno-tidy .x-tidy,.xno-loop .x-wc,.xno-wire .x-wire,.xno-freq .x-fq,.xno-presets .x-pre,.xno-nums .x-num,.xno-menu .x-menu,.xno-mark .x-mark,.xno-icons .x-icons,.xno-shapes .x-stg>canvas,.xno-covers .x-play>img,.xno-shadows .sh,.xno-charts .x-ch2,.xno-prog .x-fp2,.xno-values .x-gv,.xno-papers .x-pp3:not(.x-pic),.xno-caps :is(.x-fd .lead,.x-gn,.x-lbl,.x-fc,.x-lab,.x-pt,.x-kick,.x-ch .h1,.x-pr figcaption,.x-sc>.lead,.x-key span,.x-stt .pre,.x-pg .h2,.x-under .h2,.x-plc .pre),.xno-caps.x-table .x-it.k-print .x-iw{display:none!important}

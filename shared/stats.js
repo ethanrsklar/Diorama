@@ -4,7 +4,9 @@ import { esc, clamp } from './util.js';
 import { contrast, readableOn, toneHex } from './theme.js';
 import { TONES } from './originals.js';
 
-export const figuresIn = (s, max = 60) => String(s ?? '').split(/[,;\n]+/).map((x) => parseFloat(x.replace(/[^\d.eE+-]/g, ''))).filter(Number.isFinite).slice(0, max);
+// Reads numbers however they were typed: with commas, spaces or new lines between them, with $ or %, and with 1,200 for twelve hundred
+// when something other than a bare comma separates the values.
+export const figuresIn = (s, max = 60) => { let t = String(s ?? '').trim(); if (/[,;]\s|[;\n]|\d\s+\S*\d/.test(t)) t = t.replace(/(\d),(?=\d{3}(?!\d))/g, '$1'); return t.split(/[,;\s]+/).map((x) => parseFloat(x.replace(/[^\d.eE+-]/g, ''))).filter(Number.isFinite).slice(0, max); };
 const round = (n) => Math.round(n * 100) / 100;
 // How full a ring, a bar or a grid of dots is: the number itself when it is a percentage, the slider otherwise.
 const share = (q) => { const m = /(-?\d+(?:\.\d+)?)\s*%/.exec(q.value); return clamp(m ? +m[1] : q.part, 0, 100); };
@@ -13,12 +15,12 @@ export const stats = ({ HEAD, opt, empty, scn, title, FULL }) => {
   const G = 'Stats', per = (def) => ({ key: 'per', type: 'range', label: 'Scrolling for each', min: 0.3, max: 3, step: 0.1, unit: ' screens', def });
   // A color that can be read as text on the background. One too close to it gives way to the text color.
   const inkFor = (t, k) => (contrast(k, t.bg) >= 1.7 ? k : t.fg);
-  const chart = (q) => {
+  const chart = (c, q) => {
     const p = share(q);
     if (q.show === 'ring') return `<svg class="x-ch2 ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle class="v" cx="60" cy="60" r="50" pathLength="100" style="--p:${p}"/></svg>`;
     if (q.show === 'bar') return `<div class="x-ch2 bar" aria-hidden="true"><i style="--p:${p}"></i></div>`;
     if (q.show === 'dots') return `<div class="x-ch2 dots" aria-hidden="true">${Array.from({ length: 100 }, (_, i) => `<i${i < Math.round(p) ? ` class="v" style="--o:${i}"` : ''}></i>`).join('')}</div>`;
-    if (q.show === 'line') { const l = figuresIn(q.points); if (l.length < 2) return ''; const lo = Math.min(...l), hi = Math.max(...l), at = l.map((v, i) => `${round(4 + (i / (l.length - 1)) * 232)} ${round(92 - ((v - lo) / (hi - lo || 1)) * 80)}`); return `<svg class="x-ch2 spark" viewBox="0 0 240 100" aria-hidden="true"><path class="base" d="M4 98H236"/><path class="v" pathLength="100" d="M${at.join('L')}"/><circle cx="${at.at(-1).split(' ')[0]}" cy="${at.at(-1).split(' ')[1]}" r="5"/></svg>`; }
+    if (q.show === 'line') { const l = figuresIn(q.points); if (l.length < 2) return c.edit ? empty(c, 'Type at least two points for this line in the panel') : ''; const lo = Math.min(...l), hi = Math.max(...l), at = l.map((v, i) => `${round(4 + (i / (l.length - 1)) * 232)} ${round(92 - ((v - lo) / (hi - lo || 1)) * 80)}`); return `<svg class="x-ch2 spark" viewBox="0 0 240 100" aria-hidden="true"><path class="base" d="M4 98H236"/><path class="v" pathLength="100" d="M${at.join('L')}"/><circle cx="${at.at(-1).split(' ')[0]}" cy="${at.at(-1).split(' ')[1]}" r="5"/></svg>`; }
     return '';
   };
   return {
@@ -26,19 +28,19 @@ export const stats = ({ HEAD, opt, empty, scn, title, FULL }) => {
       scene: true, label: 'Stats, one at a time', group: G, hint: 'Each stat gets its moment. Scrolling lights one up, counts it up and draws its chart, then hands over to the next.', style: FULL,
       variants: opt(['stage', 'One fills the screen'], ['list', 'A list that lights up'], ['wheel', 'Numbers on a turning wheel'], ['cards', 'Wall of cards']),
       fields: [HEAD, { key: 'items', type: 'items', label: 'Stats', max: 12, title: 'value', fields: [{ key: 'value', type: 'text', label: 'Number', ph: '1,200+', hint: 'With any sign you like: $4.2M, 98%, 12x' }, { key: 'title', type: 'text', label: 'Label' }, { key: 'body', type: 'textarea', label: 'Details' },
-        { key: 'show', type: 'select', label: 'Chart beside it', options: opt(['none', 'None'], ['ring', 'Ring'], ['bar', 'Bar'], ['dots', 'Hundred dots'], ['line', 'Small line graph']), def: 'none' }, { key: 'part', type: 'range', label: 'How full', hint: 'A number with a % sign sets this by itself', min: 0, max: 100, step: 1, unit: '%', def: 75, when: (q) => ['ring', 'bar', 'dots'].includes(q.show) && !/\d\s*%/.test(q.value) }, { key: 'points', type: 'text', label: 'Points on the line', ph: '4, 7, 6, 11, 18', when: (q) => q.show === 'line' }, { key: 'tone', type: 'tone', label: 'Color', options: TONES, def: 'accent' }] }, per(0.9),
+        { key: 'show', type: 'select', label: 'Chart beside it', options: opt(['none', 'None'], ['ring', 'Ring'], ['bar', 'Bar'], ['dots', 'Hundred dots'], ['line', 'Small line graph']), def: 'none' }, { key: 'part', type: 'range', label: 'How full', hint: 'A number with a % sign sets this by itself', min: 0, max: 100, step: 1, unit: '%', def: 75, when: (q) => ['ring', 'bar', 'dots'].includes(q.show) && !/\d\s*%/.test(q.value) }, { key: 'points', type: 'text', label: 'Points on the line', hint: 'Two or more numbers with commas or spaces between them', def: '4, 7, 6, 11, 18', when: (q) => q.show === 'line' }, { key: 'tone', type: 'tone', label: 'Color', options: TONES, def: 'accent' }] }, per(0.9),
         { key: 'flood', type: 'toggle', label: 'Fill the background with each color', hint: 'Off keeps one solid background throughout', def: false }],
       preset: { heading: 'In numbers', items: [{ value: '98%', title: 'Would hire again', show: 'ring' }, { value: '1,200+', title: 'Projects delivered', show: 'line', points: '3, 5, 9, 14, 22, 31', tone: 'second' }, { value: '64%', title: 'Work from referrals', show: 'dots' }] },
       render(c, s) {
         const n = s.items.length; if (!n) return empty(c, 'Add a stat in the panel'); const t = c.doc.theme;
-        return scn(c, 'figures', `${s.heading || c.edit ? title(c, s, 'h2 x-top', '') : ''}<div class="x-fgs">${s.items.map((q, i) => { const k = toneHex(t, q.tone); return `<article class="x-fg${q.show !== 'none' ? ' has-c' : ''}" style="--i:${i};--k:${k};--c:${inkFor(t, k)};--t:${readableOn(k, t.fg, t.bg)};--len:${Math.max(2, q.value.length)}"><div class="x-fv">${c.text(s, `items.${i}.value`, 'p', 'h1 x-fnum', '0')}${c.text(s, `items.${i}.title`, 'h3', 'h3', 'Label')}</div><div class="x-fd">${chart(q)}${c.text(s, `items.${i}.body`, 'p', 'lead pre', '')}</div></article>`; }).join('')}</div><div class="x-fp2" aria-hidden="true">${s.items.map(() => '<i></i>').join('')}</div>`, { screens: Math.max(1, n * s.per), still: 0.6 / n, cls: `xn2-${s.variant}${s.flood ? ' flood' : ''}`, data: ` data-n="${n}" data-kind="${s.variant}"` });
+        return scn(c, 'figures', `${s.heading || c.edit ? title(c, s, 'h2 x-top', '') : ''}<div class="x-fgs">${s.items.map((q, i) => { const k = toneHex(t, q.tone); return `<article class="x-fg${q.show !== 'none' ? ' has-c' : ''}" style="--i:${i};--k:${k};--c:${inkFor(t, k)};--t:${readableOn(k, t.fg, t.bg)};--len:${Math.max(2, q.value.length)}"><div class="x-fv">${c.text(s, `items.${i}.value`, 'p', 'h1 x-fnum', '0')}${c.text(s, `items.${i}.title`, 'h3', 'h3', 'Label')}</div><div class="x-fd">${chart(c, q)}${c.text(s, `items.${i}.body`, 'p', 'lead pre', '')}</div></article>`; }).join('')}</div><div class="x-fp2" aria-hidden="true">${s.items.map(() => '<i></i>').join('')}</div>`, { screens: Math.max(1, n * s.per), still: 0.6 / n, cls: `xn2-${s.variant}${s.flood ? ' flood' : ''}`, data: ` data-n="${n}" data-kind="${s.variant}"` });
       }
     },
     graph: {
       scene: true, label: 'Graph that draws itself', group: G, hint: 'A line, area or bar graph that draws as visitors scroll. It stops at every point, lights it up and shows its value, then pulls back to show the whole thing.', style: FULL,
       variants: opt(['flat', 'Line graph'], ['line', 'Line graph in 3D'], ['area', 'Filled area in 3D'], ['bars', 'Bars'], ['bars3', 'Bars in 3D']),
       fields: [HEAD, { key: 'text', type: 'rich', label: 'Text' }, { key: 'labels', type: 'textarea', label: 'Labels along the bottom', hint: 'One for each point, separated by commas', ph: '2022, 2023, 2024' },
-        { key: 'items', type: 'items', label: 'Data sets', hint: 'Each one is a line or a set of bars', max: 4, title: 'title', fields: [{ key: 'title', type: 'text', label: 'Name' }, { key: 'points', type: 'textarea', label: 'Values', hint: 'Separated by commas. Write 1200, not 1,200.', ph: '12, 18, 31' }, { key: 'tone', type: 'tone', label: 'Color', options: TONES, def: 'accent' }] },
+        { key: 'items', type: 'items', label: 'Data sets', hint: 'Each one is a line or a set of bars', max: 4, title: 'title', fields: [{ key: 'title', type: 'text', label: 'Name' }, { key: 'points', type: 'textarea', label: 'Values', hint: 'Two or more numbers with commas or spaces between them', def: '12, 18, 31' }, { key: 'tone', type: 'tone', label: 'Color', options: TONES, def: 'accent' }] },
         { key: 'before', type: 'text', label: 'Before each value', ph: '$', max: 8 }, { key: 'after', type: 'text', label: 'After each value', ph: 'k', max: 12 }, { key: 'notes', type: 'textarea', label: 'Notes', hint: 'One line for each point, shown while it is lit. Leave a line empty to skip a point.' }, per(0.6),
         { key: 'smooth', type: 'toggle', label: 'Curved lines', hint: 'Turn off for straight lines between points', def: true }, { key: 'zero', type: 'toggle', label: 'Scale starts at zero', hint: 'Bars always do', def: true }],
       preset: { heading: 'Growing up', labels: '2021, 2022, 2023, 2024, 2025, 2026', items: [{ title: 'Projects', points: '12, 19, 27, 41, 58, 80' }], notes: 'The first year\n\n\nA second studio' },
