@@ -1,10 +1,43 @@
 // Scenes: full-screen sections that respond to the scroll, the pointer and sound.
 // Each one renders ordinary HTML that reads well by itself. runtime/immerse.js and immerse.css turn it into the scene,
 // so search engines, screen readers and visitors who ask for less motion get the content without the movement.
-import { esc, clamp } from './util.js';
+import { esc, clamp, inked, unmark, MARKS } from './util.js';
 import { toneFill } from './theme.js';
 import { originals } from './originals.js';
 import { originals3d } from './originals3d.js';
+
+// What visitors can be shown or spared, scene by scene. Everything starts switched on.
+const common = { title: 'Heading', text: 'Text', btns: 'Buttons', tip: 'Hint for visitors', caps: 'Titles and captions', list: 'List of links', pointer: 'Reacts to the pointer' };
+const FEATURES = {
+  city: { title: 0, intro: 'Line at street level', text: 1, btns: 1, lights: 'Lit windows', moon: 'Moon and stars', pointer: 1 },
+  planet: { title: 1, text: 1, labels: 'Name tags', caps: 'Place details', pics: 'Pictures of places', towns: 'Town lights at night', glow: 'Glow of the air', pointer: 1 },
+  museum: { title: 1, caps: 'Wall labels', shine: 'Polished floor', sky: 'Skylights', end: 'Words at the end', tip: 1, pointer: 1 },
+  globe: { title: 1, text: 1, btns: 1, flakes: 'Falling flakes', glint: 'Window reflected in the glass', table: 'Table', end: 'Words once inside', pointer: 1 },
+  popup: { title: 'Title on the cover', caps: 'Page titles', text: 'Page text', papers: 'Cut paper', pointer: 1 },
+  buried: { text: 1, btns: 1, demo: 'Digs by itself while nobody does', tip: 1, pointer: 'Light follows the pointer' },
+  shards: { caps: 1, list: 1, pointer: 1 },
+  monuments: { title: 1, text: 1, caps: 'Details below each number', count: 'Numbers count up', rise: 'Towers rise from the floor', shine: 'Polished floor', shadows: 'Shadows', over: 'Pull back at the end to show them all', pointer: 1 },
+  theatre: { title: 1, text: 1, btns: 1, shadows: 'Paper shadows', pointer: 1 },
+  darkroom: { title: 1, caps: 1, wire: 'Prints on the line', ripple: 'Ripples', tip: 1, pointer: 1 },
+  dial: { title: 1, caps: 'Text of each station', freq: 'Frequencies', noise: 'Static', scramble: 'Scrambled letters', presets: 'Preset buttons' },
+  table: { text: 1, caps: 'Titles and text on prints', end: 'Words at the end', pointer: 1 },
+  letters: { text: 1, btns: 1, tidy: 'Put them back button' },
+  wall: { title: 1, text: 1, loop: 'Loop controls', caps: 'Words on the tiles', ring: 'Ripple across the tiles' },
+  object: { title: 'Giant words', note: 'Small note', text: 1, btns: 1 },
+  reveal: { title: 1, text: 1, btns: 1, demo: 'Shows itself while nobody moves' },
+  chapters: { caps: 1, text: 1, btns: 1 }, words: { pics: 'Pictures in the line' },
+  flight: { title: 1, text: 1, caps: 'Captions', end: 'Words and buttons at the end', pointer: 1 }, grow: { title: 'Words that part', end: 'Words over the full picture' },
+  reel: { title: 1, caps: 'Labels', text: 'Text of each project', pointer: 1 }, deck: { title: 1, text: 'Intro', nums: 'Card numbers' }, sideways: { title: 1, caps: 'Words on the panels' },
+  orbit: { title: 1, text: 1, btns: 1, pointer: 1 }, desktop: { menu: 'Menu bar and clock', mark: 'Words on the wallpaper', icons: 'Icons' }, listen: { title: 1, text: 1, shapes: 'Shapes that move to the music', covers: 'Covers' }
+};
+const withFeatures = (all) => {
+  for (const [k, d] of Object.entries(all)) {
+    const f = Object.entries(FEATURES[k] || {}).map(([p, l]) => [p, typeof l === 'string' ? l : common[p]]), draw = d.render; if (!f.length) continue;
+    d.fields = [...d.fields, { key: 'off', type: 'parts', label: 'Features', options: f, def: '', hidden: true }];
+    d.render = (c, s) => { const h = draw(c, s); return s.off ? h.replace(`class="x-scn`, `data-off="${s.off}" class="x-scn ${s.off.split(' ').map((p) => 'xno-' + p).join(' ')}`) : h; };
+  }
+  return all;
+};
 
 export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip }) => {
   const FULL = { width: 'full', padTop: 'none', padBottom: 'none' };
@@ -12,6 +45,7 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
   const vis = (c, m, sizes = '100vw', eager) => (m ? (m.kind === 'video' ? clip(c, m) : c.img(m, { sizes, r: '', eager })) : '');
   // For scenes that draw the picture themselves. They can draw an uploaded video, but only the cover of a YouTube one.
   const cover = (c, m, sizes, eager) => (m?.web ? (m.poster ? `<img src="${m.poster}" alt="">` : '') : vis(c, m, sizes, eager));
+  const shape = (m, lo, hi) => (m.fit === 'w' ? clamp(m.w / m.h, 0.35, 3) : clamp(m.w / m.h, lo, hi));
   const title = (c, s, cls, ph = 'Heading') => c.text(s, 'heading', c.first ? 'h1' : 'h2', cls, ph);
   // trk: the scene stays put for `len` screens while the page scrolls past it.
   const scn = (c, type, inner, { screens = 0, still = 0.35, cls = '', data = '' } = {}) => `<div class="x-scn x-${type}${screens ? ' x-trk' : ''}${cls ? ' ' + cls : ''}" data-scene="${type}" data-still="${still}"${data}${screens ? ` style="--len:${screens}"` : ''}><div class="x-stg">${inner}</div>${c.edit && screens ? '<span class="wvt">Plays as visitors scroll. Press Preview to try it.</span>' : ''}</div>`;
@@ -19,9 +53,9 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
   const linked = (c, href, cls, inner) => (href && !c.edit ? `<a class="${cls}" ${c.href(href)}>${inner}</a>` : `<div class="${cls}">${inner}</div>`);
   const BUTTONS = { key: 'buttons', type: 'items', label: 'Buttons', max: 3, title: 'btn', fields: BTN };
   const G = 'Scenes';
-  return {
-    ...originals3d({ HEAD, BTN, opt, buttons, empty, scn, vis, cover, title, linked, FULL, BUTTONS, len }),
-    ...originals({ HEAD, BTN, opt, buttons, empty, scn, vis, cover, title, linked, FULL, BUTTONS, len }),
+  return withFeatures({
+    ...originals3d({ HEAD, BTN, opt, buttons, empty, scn, vis, cover, shape, title, linked, FULL, BUTTONS, len }),
+    ...originals({ HEAD, BTN, opt, buttons, empty, scn, vis, cover, shape, title, linked, FULL, BUTTONS, len }),
     object: {
       scene: true, label: '3D object', group: G, hint: 'A glass, chrome or clay object floating over giant words. It bends what is behind it and follows the pointer.', style: FULL,
       variants: opt(['over', 'Over giant words'], ['side', 'Beside the words'], ['low', 'Words along the bottom']),
@@ -63,8 +97,10 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
       preset: { words: 'We make things people stop scrolling for, then go back and look at twice.' },
       render(c, s) {
         const t = s.words.trim(); if (!t) return empty(c, 'Write a statement in the panel'); let n = 0;
-        const pic = (k) => { const m = c.media(s.images[k - 1]?.media); return m ? `<span class="x-inl">${vis(c, m, '20vw')}</span>` : ''; };
-        const body = c.edit ? c.text(s, 'words', 'p', `x-say xz-${s.size}`, 'Statement') : `<p class="x-say xz-${s.size}">${t.split(/(\s+)/).map((w) => { if (/^\s+$/.test(w)) return /\n/.test(w) ? '<br>' : ' '; const p = /^\[(\d)\]([.,;:!?]?)$/.exec(w); return p ? `<span class="x-wd" style="--i:${n++}">${pic(+p[1])}${p[2]}</span>` : `<span class="x-wd" style="--i:${n++}">${esc(w)}</span>`; }).join('')}</p>`;
+        const pic = (k) => { const m = c.media(s.images[k - 1]?.media); return m ? `<span class="x-inl"${m.fit === 'w' && m.w && m.h ? ` style="aspect-ratio:${m.w}/${m.h}"` : ''}>${vis(c, m, '20vw')}</span>` : ''; };
+        // A mark can run over several words. Each word still arrives by itself, and the stroke follows the last of them.
+        const parts = []; t.split(new RegExp(`(\\{(?:${MARKS.map(([k]) => k).join('|')}):[^{}\\n]+\\})`)).forEach((x) => { const m = /^\{(\w+):([^{}]+)\}$/.exec(x); if (x) parts.push(m ? [m[1], m[2]] : ['', x]); });
+        const body = c.edit ? c.text(s, 'words', 'p', `x-say xz-${s.size}`, 'Statement') : `<p class="x-say xz-${s.size}">${parts.map(([mk, txt]) => { const h = txt.split(/(\s+)/).filter((w) => w).map((w) => { if (/^\s+$/.test(w)) return /\n/.test(w) ? '<br>' : ' '; const p = /^\[(\d)\]([.,;:!?]?)$/.exec(w); return p ? `<span class="x-wd" style="--i:${n++}">${pic(+p[1])}${p[2]}</span>` : `<span class="x-wd" style="--i:${n++}">${esc(w)}</span>`; }).join(''); return mk ? `<span class="ul ul-${mk}" data-hold>${h}</span>` : h; }).join('')}</p>`;
         return scn(c, 'words', body, { screens: s.len, still: 0.6, cls: 'xw-' + s.variant, data: ` data-n="${n}"` });
       }
     },
@@ -75,8 +111,8 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
       preset: { heading: 'Selected work' },
       render(c, s) {
         if (!s.images.length) return (c.edit ? title(c, s, 'h2') : '') + empty(c, 'Choose pictures in the panel');
-        const l = s.images.map((x, i) => { const m = c.media(x.media); return m ? linked(c, x.href, 'x-fp', vis(c, m, '40vw', i < 4) + (x.caption ? `<span class="x-fc">${esc(x.caption)}</span>` : '')).replace('class="x-fp"', `class="x-fp" style="--i:${i};--ar:${(m.w && m.h ? clamp(m.w / m.h, 0.6, 1.8) : 1.5).toFixed(3)}"`) : ''; }).join('');
-        return scn(c, 'flight', `<div class="x-mid">${title(c, s, 'h1 sz-xl')}${c.rich(s, 'text', 'lead', '')}</div><div class="x-sky">${l}</div>${s.end || s.buttons.length ? `<div class="x-end">${s.end ? `<p class="h1">${esc(s.end)}</p>` : ''}${buttons(c, s.buttons)}</div>` : ''}`, { screens: s.len, still: 0.22, cls: 'xf-' + s.variant, data: ` data-kind="${s.variant}" data-spread="${s.spread}"` });
+        const l = s.images.map((x, i) => { const m = c.media(x.media); return m ? linked(c, x.href, 'x-fp', vis(c, m, '40vw', i < 4) + (x.caption ? `<span class="x-fc">${esc(x.caption)}</span>` : '')).replace('class="x-fp"', `class="x-fp" style="--i:${i};--ar:${(m.w && m.h ? shape(m, 0.6, 1.8) : 1.5).toFixed(3)}"`) : ''; }).join('');
+        return scn(c, 'flight', `<div class="x-mid">${title(c, s, 'h1 sz-xl')}${c.rich(s, 'text', 'lead', '')}</div><div class="x-sky">${l}</div>${s.end || s.buttons.length ? `<div class="x-end">${s.end ? `<p class="h1">${inked(s.end)}</p>` : ''}${buttons(c, s.buttons)}</div>` : ''}`, { screens: s.len, still: 0.22, cls: 'xf-' + s.variant, data: ` data-kind="${s.variant}" data-spread="${s.spread}"` });
       }
     },
     grow: {
@@ -85,9 +121,11 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
         { key: 'cut', type: 'select', label: 'Window', options: opt(['rect', 'Rectangle'], ['round', 'Rounded'], ['circle', 'Circle'], ['slit', 'Thin slit']), def: 'round' }, { key: 'dim', type: 'range', label: 'Darken the picture', min: 0, max: 90, step: 5, unit: '%', def: 30 }],
       preset: { heading: 'Step/inside', over: 'This is the room.' },
       render(c, s) {
-        const m = c.media(s.media), t = s.heading, at = t.indexOf('/') >= 0 ? t.indexOf('/') : (() => { const w = t.split(' '); return w.length > 1 ? w.slice(0, Math.ceil(w.length / 2)).join(' ').length : Math.ceil(t.length / 2); })(), a = t.slice(0, at), b = t.slice(at).replace(/^\//, '');
+        const m = c.media(s.media), raw = s.heading, plain = unmark(raw) === raw, w = raw.split(' '), mid = Math.ceil(w.length / 2);
+        // A mark that the split runs through goes on both halves.
+        const t = (raw.includes('/') ? raw : w.length > 1 ? `${w.slice(0, mid).join(' ')}/${w.slice(mid).join(' ')}` : plain ? `${raw.slice(0, Math.ceil(raw.length / 2))}/${raw.slice(Math.ceil(raw.length / 2))}` : `${raw}/`).replace(/\{(\w+):([^{}/]*)\/([^{}]*)\}/, '{$1:$2}/{$1:$3}').replace(/\{\w+:\}/g, ''), at = t.indexOf('/'), a = t.slice(0, at), b = t.slice(at + 1);
         const tag = c.first ? 'h1' : 'h2';
-        return scn(c, 'grow', `<${tag} class="h1 x-part"><span>${esc(a.trim())}</span> <span>${esc(b.trim())}</span></${tag}><div class="x-win">${vis(c, m, '100vw', true) || empty(c, 'Add a picture or video')}<i style="opacity:${s.dim / 100}"></i></div><div class="x-over">${s.over ? `<p class="h1">${esc(s.over)}</p>` : ''}${c.rich(s, 'text', 'lead', '')}${buttons(c, s.buttons)}</div>`, { screens: s.len, still: 0.25, cls: 'xc-' + s.cut });
+        return scn(c, 'grow', `<${tag} class="h1 x-part"><span>${inked(a.trim())}</span> <span>${inked(b.trim())}</span></${tag}><div class="x-win">${vis(c, m, '100vw', true) || empty(c, 'Add a picture or video')}<i style="opacity:${s.dim / 100}"></i></div><div class="x-over">${s.over ? `<p class="h1">${inked(s.over)}</p>` : ''}${c.rich(s, 'text', 'lead', '')}${buttons(c, s.buttons)}</div>`, { screens: s.len, still: 0.25, cls: 'xc-' + s.cut });
       }
     },
     reel: {
@@ -123,7 +161,7 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
       scene: true, label: 'Orbit', group: G, hint: 'Pictures and videos circle a heading, passing in front of it and behind it', style: FULL,
       fields: [HEAD, { key: 'text', type: 'rich', label: 'Text' }, BUTTONS, pics('Pictures and videos', 18), { key: 'osize', type: 'range', label: 'Picture size', min: 5, max: 40, step: 1, unit: '%', def: 15 }, { key: 'tip', type: 'range', label: 'Tilt', min: -40, max: 40, step: 1, unit: '°', def: 14 }, { key: 'speed', type: 'range', label: 'Seconds for one turn', min: 8, max: 120, step: 2, def: 40 }, { key: 'cut', type: 'select', label: 'Picture shape', options: opt(['rect', 'As it is'], ['square', 'Rounded square'], ['circle', 'Circle']), def: 'square' }, { key: 'line', type: 'toggle', label: 'Draw the orbit line', def: true }, { key: 'height', type: 'range', label: 'Height', min: 50, max: 100, step: 5, unit: '% of screen', def: 100 }],
       preset: { heading: 'Everything\naround one idea' },
-      render: (c, s) => scn(c, 'orbit', `<div class="x-mid">${title(c, s, 'h1 sz-xl')}${c.rich(s, 'text', 'lead', '')}${buttons(c, s.buttons)}</div>${s.line ? '<i class="x-ol" aria-hidden="true"></i>' : ''}<div class="x-sky">${s.images.map((x, i) => { const m = c.media(x.media); return m ? linked(c, x.href, 'x-op', vis(c, m, '30vw', i < 6)).replace('class="x-op"', `class="x-op" style="--i:${i};--ar:${s.cut === 'rect' && m.w && m.h ? (m.w / m.h).toFixed(3) : 1}"`) : ''; }).join('') || (c.edit ? empty(c, 'Choose pictures in the panel') : '')}</div>`, { cls: 'xc-' + s.cut, data: ` data-tip="${s.tip}" data-speed="${s.speed}"` }).replace('class="x-stg"', `class="x-stg" style="--h:${s.height};--os:${s.osize};--tip:${s.tip}deg"`)
+      render: (c, s) => scn(c, 'orbit', `<div class="x-mid">${title(c, s, 'h1 sz-xl')}${c.rich(s, 'text', 'lead', '')}${buttons(c, s.buttons)}</div>${s.line ? '<i class="x-ol" aria-hidden="true"></i>' : ''}<div class="x-sky">${s.images.map((x, i) => { const m = c.media(x.media); return m ? linked(c, x.href, 'x-op', vis(c, m, '30vw', i < 6)).replace('class="x-op"', `class="x-op${m.fit === 'w' ? ' whole' : ''}" style="--i:${i};--ar:${(s.cut === 'rect' || m.fit === 'w') && m.w && m.h ? (m.w / m.h).toFixed(3) : 1}"`) : ''; }).join('') || (c.edit ? empty(c, 'Choose pictures in the panel') : '')}</div>`, { cls: 'xc-' + s.cut, data: ` data-tip="${s.tip}" data-speed="${s.speed}"` }).replace('class="x-stg"', `class="x-stg" style="--h:${s.height};--os:${s.osize};--tip:${s.tip}deg"`)
     },
     desktop: {
       scene: true, label: 'Desktop', group: G, hint: 'Your site as a computer: icons, windows visitors can drag, and a clock', style: FULL,
@@ -146,5 +184,5 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
       preset: { heading: 'Turn it up', items: [{ title: 'First track', sub: '3:12' }, { title: 'Second track', sub: '4:05' }] },
       render: (c, s) => scn(c, 'listen', `<canvas aria-hidden="true"></canvas><div class="x-room"><div>${title(c, s, 'h1 sz-xl')}${c.rich(s, 'text', 'lead', '')}</div><ol class="x-trk2">${s.items.map((q, i) => { const m = c.media(q.media), k = c.media(q.cover); return `<li class="x-t"${m ? ` data-src="${esc(m.src())}"` : ''}><button type="button" class="x-play" aria-label="Play ${esc(q.title || 'track')}"${m ? '' : ' disabled'}>${k ? c.img(k, { sizes: '64px', r: '1/1', alt: '' }) : ''}<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5v14l11-7z"/><path class="pa" d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg></button><span>${c.text(s, `items.${i}.title`, 'strong', '', 'Title')}${c.text(s, `items.${i}.sub`, 'span', 'meta', '')}</span>${q.href ? `<a ${c.href(q.href)}>Get it</a>` : m || !c.edit ? '' : '<span class="meta">Add an audio file</span>'}<i class="x-seek"></i>${m ? `<audio preload="none" controls src="${esc(m.src())}"></audio>` : ''}</li>`; }).join('')}</ol></div>`, { data: ` data-kind="${s.variant}"` }).replace('class="x-stg"', `class="x-stg" style="--h:${s.height}"`)
     }
-  };
+  });
 };

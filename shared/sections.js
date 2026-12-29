@@ -1,7 +1,7 @@
 // Section types. Each one declares its editable fields (the editor builds its form from
 // these) and a render function that returns HTML. Rendering runs in Node for published
 // sites and in the browser for the live preview, so nothing here may touch the DOM.
-import { esc, uid, clamp, safeUrl, embedInfo, embedCode, isHex, webId, webVideo, WEB_ID } from './util.js';
+import { esc, uid, clamp, safeUrl, embedInfo, embedCode, isHex, webId, webVideo, WEB_ID, bareId } from './util.js';
 import { cleanRich } from './sanitize.js';
 import { cleanField, EXTRAS, toneFill } from './theme.js';
 import { more } from './blocks.js';
@@ -29,11 +29,11 @@ const empty = (c, what) => (c.edit ? `<div class="ph"><span>${esc(what)}</span><
 // A silent, looping video that stands in for a picture. Videos on YouTube and Vimeo start from a still; site.js adds the player.
 // crop is the shape to take in running text. Without one it fills the box around it.
 export function clip(c, m, crop) {
-  if (!m.web) return `<video src="${esc(m.src())}" autoplay muted loop playsinline${crop ? ratio(crop) : ''}></video>`;
+  if (!m.web) return `<video src="${esc(m.src())}" autoplay muted loop playsinline${m.fit ? ` style="${crop ? `aspect-ratio:${crop};` : ''}object-fit:${m.fit === 'w' ? 'contain' : 'cover'}!important"${m.fit === 'w' ? ' data-whole' : ''}` : crop ? ratio(crop) : ''}></video>`;
   // On the site the box shows the section's chosen color until the video plays. Only the editor shows the video's still.
   const col = isHex(c.vcol) ? c.vcol : '#000000', st = ` style="background:${col}${crop ? `;aspect-ratio:${crop === 'auto' ? `${m.w}/${m.h}` : crop};height:auto` : ''}"`;
   const still = m.still ? c.img(m.still, { sizes: '100vw', r: '' }) : c.edit && m.poster ? `<img src="${m.poster}" alt="" loading="lazy">` : '';
-  return `<div class="wv${m.tall ? ' tall' : ''}${m.still ? ' own' : ''}" data-wv="${m.web}" data-src="${esc(m.loop)}"${st}>${still}${c.edit ? `<span class="wvt">${m.name}, plays on your published site</span>` : ''}</div>`;
+  return `<div class="wv${m.fit === 'w' ? ' whole' : ''}${m.tall ? ' tall' : ''}${m.still ? ' own' : ''}" data-wv="${m.web}" data-src="${esc(m.loop)}"${st}>${still}${c.edit ? `<span class="wvt">${m.name}, plays on your published site</span>` : ''}</div>`;
 }
 // A still with a play button. The player loads after a click.
 export function playBtn(c, m, title, crop, poster) {
@@ -47,7 +47,7 @@ function galleryItem(c, s, it, i, { sizes, r, style = '', eager } = {}) {
   const cap = it.caption ? `<figcaption>${esc(it.caption)}</figcaption>` : '';
   if (m.web) return `<figure class="gi"${style}><div class="im">${playBtn(c, m, it.caption, r === 'auto' ? `${m.w}/${m.h}` : r)}</div>${s.captions !== 'off' ? cap : ''}</figure>`;
   const pic = m.kind === 'video'
-    ? `<video src="${m.src()}" muted loop playsinline autoplay preload="metadata"${ratio(r)}></video>`
+    ? `<video src="${m.src()}" muted loop playsinline autoplay preload="metadata"${m.fit === 'w' ? ' data-whole' : ''}${ratio(r)}></video>`
     : c.img(m, { sizes, r, alt: it.caption, eager });
   const full = m.kind === 'image' ? ` data-full="${esc(m.src(2560))}" data-w="${m.w}" data-h="${m.h}" data-cap="${esc(it.caption || '')}" data-alt="${esc(m.alt || it.caption || '')}"` : '';
   const inner = it.href && !c.edit ? `<a class="im" ${c.href(it.href)}>${pic}</a>`
@@ -414,7 +414,7 @@ export const STYLE_FIELDS = [
 
 /* ---------- cleaning ---------- */
 const str = (v, n) => String(v ?? '').replace(/\u0000/g, '').slice(0, n);
-const mediaId = (v) => (typeof v === 'string' && (/^(demo:)?[\w-]{1,40}$/.test(v) || WEB_ID.test(v)) ? v : '');
+const mediaId = (v) => (typeof v === 'string' && (/^(demo:)?[\w-]{1,40}$/.test(bareId(v)) || WEB_ID.test(bareId(v))) ? v : '');
 const arr = (v, n) => (Array.isArray(v) ? v : []).filter((x) => x && typeof x === 'object').slice(0, n);
 export function cleanValue(f, v) {
   switch (f.type) {
@@ -430,6 +430,7 @@ export function cleanValue(f, v) {
     case 'position': return /^[tcb][lcr]$/.test(v) ? v : f.def;
     case 'scheme': return cleanField({ ...f, type: 'select' }, v);
     case 'gallery': return arr(v, f.max).map((x) => ({ id: str(x.id, 20).replace(/\W/g, '') || uid(), media: mediaId(x.media), caption: str(x.caption, 500), href: str(x.href, 1000) })).filter((x) => x.media);
+    case 'parts': { const l = String(v || '').split(' '); return f.options.map(([k]) => k).filter((k) => l.includes(k)).join(' '); }
     case 'items': return arr(v, f.max).map((x) => ({ id: str(x.id, 20).replace(/\W/g, '') || uid(), ...cleanFields(f.fields, x) }));
     case 'section': return v && typeof v === 'object' ? cleanSection(v, true) : null;
     default: return cleanField(f, v);

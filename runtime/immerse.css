@@ -303,13 +303,13 @@ html:not(.imm) .x-reveal .x-copy{position:absolute;bottom:0}.x-rv{position:relat
 /* ---------- Diorama originals in 3D ---------- */
 .x-flat :is(.x-lead0,.x-cap,.x-out,.x-intro,.x-tip2){opacity:1!important;visibility:visible!important}.x-flat .x-stg{height:auto!important}
 .x-lead0,.x-out,.x-intro{padding:0 var(--gut)}.x-scn .x-lead0{padding-top:110px;padding-bottom:30px;max-width:60rem}.x-lead0 .lead{margin-top:.8em}.x-tip2,.x-pins{display:none}
-:is(.x-city,.x-planet,.x-museum,.x-globe,.x-buried)>.x-stg>canvas{display:none}.x-city .x-ghosted,.x-buried .x-ghosted{padding:110px var(--gut) 20px;white-space:pre-line}
+:is(.x-city,.x-planet,.x-museum,.x-globe,.x-buried,.x-monuments)>.x-stg>canvas{display:none}.x-city .x-ghosted,.x-buried .x-ghosted{padding:110px var(--gut) 20px;white-space:pre-line}
 :is(.x-city,.x-planet,.x-museum,.x-globe,.x-buried,.x-popup,.x-shards)>.x-stg>.x-cap{padding:20px var(--gut) 60px}
 .x-globe>.x-stg>.x-pic{max-height:70svh;overflow:hidden}.x-buried>.x-stg>.x-pic{max-height:80svh;overflow:hidden}
 .x-plc,.x-exh,.x-shp{display:block;color:inherit;text-decoration:none;padding:24px var(--gut)}.x-plc .x-pic,.x-exh .x-pic,.x-shp .x-pic{max-width:900px;overflow:hidden;margin-bottom:16px}.x-plc .pre{margin-top:.5em}.x-plc .btns{margin-top:1.2em}
-.imm :is(.x-city,.x-planet,.x-museum,.x-globe,.x-buried):not(.x-flat)>.x-stg>canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.imm :is(.x-city,.x-planet,.x-museum,.x-globe,.x-buried,.x-monuments):not(.x-flat)>.x-stg>canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 .imm :is(.x-city,.x-planet,.x-museum,.x-globe,.x-buried):not(.x-flat) .x-ghosted{position:absolute;inset:0;display:grid;place-content:center;text-align:center;opacity:0;margin:0;padding:0}
-.imm :is(.x-city,.x-planet,.x-museum,.x-globe):not(.x-flat) .x-lead0{position:absolute;z-index:3;left:0;right:0;bottom:0;padding-block:0 clamp(28px,7vh,80px)}
+.imm :is(.x-city,.x-planet,.x-museum,.x-globe,.x-monuments):not(.x-flat) .x-lead0{position:absolute;z-index:3;left:0;right:0;bottom:0;padding-block:0 clamp(28px,7vh,80px)}
 .imm :is(.x-museum,.x-globe,.x-city):not(.x-flat) :is(.x-out,.x-intro){position:absolute;z-index:3;inset:auto 0 clamp(40px,12vh,130px);text-align:center;pointer-events:none;opacity:0;margin:0}
 .imm :is(.x-museum,.x-globe,.x-buried):not(.x-flat) .x-tip2{display:block;position:absolute;z-index:4;right:var(--gut);bottom:clamp(24px,5vh,56px);pointer-events:none;transition:opacity .5s;margin:0}
 .imm :is(.x-city,.x-globe,.x-buried):not(.x-flat)>.x-stg>.x-cap{padding:0 var(--gut) clamp(24px,5vh,56px)}
@@ -443,3 +443,16 @@ body:has(.x-hud):has(.x-snd) .x-snd{bottom:44px}
 @media(max-width:720px){.x-scn{--gut:min(var(--xgut,20px),20px)}}
 .x-ink-light .x-stg{color:#fff;--fg:#fff;--link:#fff;--muted:rgba(255,255,255,.85)}.x-ink-light .btn{--accent:#fff;--on-accent:#111}.x-ink-light .x-rv::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.5)),linear-gradient(rgba(0,0,0,.35),transparent 22%);pointer-events:none}
 .x-ink-dark .x-stg{color:#111;--fg:#111;--link:#111}
+
+/* ---------- numbers as towers ---------- */
+.x-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:14px;padding:10px var(--gut) 60px}.x-stt{background:var(--k);color:var(--t);--fg:var(--t);--muted:var(--t);padding:22px 22px 30px;border-radius:var(--rad)}.x-stt .h1{font-size:clamp(2.6rem,1.4rem + 4vw,5.4rem)!important;line-height:1}.x-stt .h3{margin-top:.5em}.x-stt .pre{margin-top:.7em;opacity:.9}
+.imm .x-monuments:not(.x-flat) .x-stats{position:absolute;z-index:3;inset:0;display:block;padding:0;pointer-events:none}.imm .x-monuments:not(.x-flat) .x-stt{position:absolute;left:var(--gut);bottom:clamp(24px,6svh,64px);max-width:min(34rem,calc(100vw - 2*var(--gut)));background:none;color:var(--ink,inherit);--fg:inherit;padding:0;opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .4s,transform .5s var(--ease),visibility .4s}.imm .x-monuments:not(.x-flat) .x-stt.on{opacity:1;visibility:visible;transform:none}
+.imm:not(.ps-edit) .x-monuments:not(.x-flat) .x-stt :is(.h1,.h3){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.imm:not(.ps-edit) .x-monuments:not(.x-flat) .x-stt .pre{margin:0;font-size:1.1em;background:color-mix(in srgb,var(--bg) 78%,transparent);padding:.7em 1em;border-radius:max(var(--rad),4px)}
+.ps-edit .x-monuments:not(.x-flat) .x-stats{inset:auto 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;padding:12px var(--gut);pointer-events:auto}.ps-edit .x-monuments:not(.x-flat) .x-stt{position:static;opacity:1;visibility:visible;transform:none;background:var(--k);color:var(--t);padding:10px 12px;border-radius:4px}.ps-edit .x-monuments:not(.x-flat) .x-stt .h1{font-size:1.5rem!important}.ps-edit .x-monuments:not(.x-flat) .x-stt .h3{font-size:.85rem;margin:.2em 0 0}.ps-edit .x-monuments:not(.x-flat) .x-stt .pre{font-size:.8rem;margin:.3em 0 0}
+
+/* ---------- features that are switched off ---------- */
+.xno-title :is([data-r=heading],.x-lead0>:is(h1,h2),.x-mid>:is(h1,h2),.x-room>div>:is(h1,h2),.x-copy>:is(h1,h2),.x-stg>:is(.x-top,.x-giant),.x-stg .x-tt,.x-cov>*,.x-wh>:is(h1,h2),.x-first,.x-part),.xno-text :is(.x-lead0,.x-mid,.x-cap,.x-copy,.x-room>div,.k-words)>.lead,.xno-text :is(.x-stg>.intro,.x-wh>.intro,.x-says,.x-pg .pre,.x-under .pre),.xno-btns .btns,.xno-tip :is(.x-tip,.x-tip2),.xno-list .x-idx,.xno-end :is(.x-out,.x-end,.x-fin,.x-over),.xno-intro .x-intro,.xno-pics :is(.x-inl,.x-plc>.x-pic),.xno-labels .x-pin span,.xno-note .x-note,.xno-tidy .x-tidy,.xno-loop .x-wc,.xno-wire .x-wire,.xno-freq .x-fq,.xno-presets .x-pre,.xno-nums .x-num,.xno-menu .x-menu,.xno-mark .x-mark,.xno-icons .x-icons,.xno-shapes .x-stg>canvas,.xno-covers .x-play>img,.xno-shadows .sh,.xno-papers .x-pp3:not(.x-pic),.xno-caps :is(.x-lbl,.x-fc,.x-lab,.x-pt,.x-kick,.x-ch .h1,.x-pr figcaption,.x-sc>.lead,.x-key span,.x-stt .pre,.x-pg .h2,.x-under .h2,.x-plc .pre),.xno-caps.x-table .x-it.k-print .x-iw{display:none!important}
+.xno-scramble .x-st{opacity:1}
+.x-loose .ulv{visibility:hidden!important}
+.xc-circle .x-op.whole{border-radius:max(var(--rad),10px)}
+.ps-edit .x-monuments:not(.x-flat) .x-lead0{padding-bottom:150px}

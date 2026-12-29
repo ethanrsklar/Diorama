@@ -19,7 +19,7 @@ const WHERE = LOCAL
   ];
 
 const MAKE = [
-  ['Twenty-five kinds of scene', 'A city that spells your name, a small planet, a museum by torchlight, a snow globe, a pop-up book, a paper theatre, a darkroom. Every one is set up with ordinary fields.'],
+  ['Twenty-six kinds of scene', 'A city that spells your name, a small planet, a museum by torchlight, a snow globe, a pop-up book, a paper theatre, a darkroom. Every one is set up with ordinary fields.'],
   ['The whole site as a place', 'An entrance screen, sound, a cursor, page changes, and a television, film or video tape look over everything.'],
   ['Still good without the movement', 'Visitors who ask their device for less motion, and anyone without scripts, get the same words and pictures laid out plainly.'],
   ['A visual editor', 'Place text, photos, video, buttons and forms on an even grid, and see each change as you make it.'],

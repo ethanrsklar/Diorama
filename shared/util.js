@@ -6,6 +6,8 @@ const MARKED = new RegExp(`\\{(${MARKS.map(([k]) => k).join('|')}):([^{}\\n]+)\\
 export const unmark = (s) => String(s ?? '').replace(MARKED, '$2');
 export const marks = (html) => html.replace(MARKED, '<span class="ul ul-$1">$2</span>');
 export const escMarked = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => MAP[c]);
+// Plain text with its marks drawn, for words that scenes print themselves.
+export const inked = (s) => marks(escMarked(s));
 export const esc = (s) => escMarked(unmark(s));
 export const clamp = (n, a, b) => Math.min(b, Math.max(a, Number.isFinite(+n) ? +n : a));
 export const uid = () => {
@@ -72,13 +74,16 @@ export function embedInfo(url) {
 
 // A picture or video slot can hold a YouTube or Vimeo video in place of an uploaded file. It is kept as a short id:
 // yt:<id>, ys:<id> for an upright Short, or vm:<number> with :<key> for an unlisted Vimeo video.
+// A picture remembers how it sits in its frame: "id!w" shows the whole of it, "id!f" fills the frame. Neither leaves it as designed.
+export const bareId = (id) => String(id || '').replace(/![wf]$/, '');
+export const fitOf = (id) => /!([wf])$/.exec(id || '')?.[1] || '';
 export const WEB_ID = /^(?:y[ts]:[\w-]{11}|vm:\d{1,14}(?::\w{1,24})?)$/;
 export function webId(url) {
   const e = embedInfo(url), m = e && /\/(?:embed|video)\/([\w-]+)(?:\?h=(\w+))?/.exec(e.src); if (!m) return '';
   return e.type === 'youtube' ? (/\/shorts\//i.test(url) ? 'ys:' : 'yt:') + m[1] : e.type === 'vimeo' ? `vm:${m[1]}${m[2] ? ':' + m[2] : ''}` : '';
 }
 export function webVideo(id) {
-  if (!WEB_ID.test(id || '')) return null; const [k, v, h] = id.split(':'), tall = k === 'ys', base = { id, kind: 'video', widths: [], alt: '', tall, w: tall ? 9 : 16, h: tall ? 16 : 9 };
+  id = bareId(id); if (!WEB_ID.test(id)) return null; const [k, v, h] = id.split(':'), tall = k === 'ys', base = { id, kind: 'video', widths: [], alt: '', tall, w: tall ? 9 : 16, h: tall ? 16 : 9 };
   if (k === 'vm') { const src = `https://player.vimeo.com/video/${v}?${h ? `h=${h}&` : ''}`; return { ...base, web: 'vimeo', name: 'Vimeo video', poster: '', page: `https://vimeo.com/${v}${h ? '/' + h : ''}`, embed: `https://player.vimeo.com/video/${v}${h ? `?h=${h}` : ''}`, loop: src + 'background=1&dnt=1', src: () => `https://vimeo.com/${v}${h ? '/' + h : ''}` }; }
   const page = tall ? `https://www.youtube.com/shorts/${v}` : `https://www.youtube.com/watch?v=${v}`, embed = `https://www.youtube-nocookie.com/embed/${v}`;
   return { ...base, web: 'youtube', name: 'YouTube video', poster: `https://i.ytimg.com/vi/${v}/hqdefault.jpg`, page, embed, loop: `${embed}?autoplay=1&mute=1&controls=0&loop=1&playlist=${v}&playsinline=1&rel=0&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1`, src: () => page };

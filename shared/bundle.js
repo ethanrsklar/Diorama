@@ -64,7 +64,7 @@ export async function openBundle(src) {
     return { files, row: { id: g.id, name: str(m.name, 200) || `${g.id}.${fmt || g.file.ext}`, fmt: fmt || 'webp', widths: fmt ? files.map((f) => f.w) : [], ext: fmt ? (/^[a-z0-9]{2,5}$/.test(m.ext) ? m.ext : fmt) : g.file.ext, w: num(m.w), h: num(m.h), color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : null, alt: str(m.alt, 500), created: num(m.created) || Date.now() } };
   });
   // Older exports left unused files out and did not list them, so there the document says what is needed.
-  const used = data.from ? [...meta.keys()] : [...new Set(JSON.stringify(doc).match(/"[a-z0-9]{16}"/g) || [])].map((x) => x.slice(1, -1));
+  const used = data.from ? [...meta.keys()] : [...new Set(JSON.stringify(doc).match(/"[a-z0-9]{16}(![wf])?"/g) || [])].map((x) => x.slice(1, 17));
   // Old server exports did not say which pages had a password. Those pages are the ones with no web page in the zip.
   const guess = () => doc.pages.filter((p) => p?.kind === 'page' && (!p.access || p.access === 'public') && typeof p.id === 'string' && p.id !== doc.home && !names.has(`${p.slug}/index.html`)).map((p) => p.id);
   const locked = (bare ? guess() : Array.isArray(data.locked) ? data.locked : []).filter((x) => /^(\*|\w{1,20})$/.test(x)).slice(0, 500);

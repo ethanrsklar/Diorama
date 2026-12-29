@@ -27,12 +27,13 @@ Press **Add section** and look under Diorama originals and Scenes. Each one is a
 
 ### Diorama originals
 
-Thirteen scenes thought up for Diorama, rather than taken from what other immersive sites do. Seven of them are places in three dimensions:
+Fourteen scenes thought up for Diorama, rather than taken from what other immersive sites do. Eight of them are places in three dimensions:
 
 | Scene | What visitors get |
 | --- | --- |
 | City that spells a word | They start down in the streets, with lit windows and traffic. Scrolling lifts them over the roofs and the towers turn out to be your name, in your heading font. Night, dusk, daylight or a white model. |
 | Small planet | A little world made in your colors, with projects planted around it. Scroll or drag to roll it. Every world number is a different map. |
+| Numbers as towers | Up to eight stats stand as towers with the figures on their faces. Scrolling walks from one to the next as each rises and counts up, then pulls back to show them all. Towers in a row, round columns or a circle. |
 | Museum after dark | Your pictures hang in a building with the lights off, and visitors carry the torch. Or lamps that notice them, or the lights on. |
 | Snow globe | A globe to shake, with a house, a forest, a town or your own picture inside. Scrolling goes through the glass and into the snow. |
 | Pop-up book | A book opens and each turn of the page stands up a new paper scene around your picture. |
@@ -55,6 +56,8 @@ There is also a live backdrop that matches the hour where each visitor is, and m
 ### Video, backgrounds, color and type
 
 - **Video in every scene.** Anywhere a scene takes a picture it takes an uploaded video or a YouTube or Vimeo link. In the museum, the snow globe and the sand the real player stands inside the scene and takes its light. The darkroom and the lens reel draw the picture themselves, so they show a web video's cover. YouTube and Vimeo play on the published site, and Preview shows their still.
+- **A Features menu for every scene.** Its own tab, with a switch for each part: headings, buttons, traffic, moonlight, snow, reflections, hints, whether it reacts to the pointer. Switching a part off keeps what you wrote.
+- **Fill the frame, or show the whole picture.** Set it on any picture or video, one at a time or for a whole gallery, including pictures set into a line of text. A whole picture in a line takes its own shape.
 - **Any background behind any scene.** Pick a backdrop, picture, video or color in the Background tab and the planet, the globe or the city stands in front of it. Backdrops include clouds, open water, light through leaves, folded paper, velvet, a sunburst, spots and out-of-focus lights.
 - **Words that get underlined as visitors scroll.** Select words on the page and press the pen in the toolbar: underlined, wavy, hand drawn, double, dashed, highlighted, circled, boxed or crossed out. **Styles > Animations** sets the color, weight and timing, and whether they draw once, every time, or along with the scroll.
 - **More color.** Up to six extra site colors, a lighter and a darker version of each, and any color you like, in every element, block, section and piece of text. Palette colors keep following the palette.

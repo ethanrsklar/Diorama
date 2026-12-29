@@ -24,7 +24,7 @@ test('a page without scenes or immersive settings loads none of it', () => {
   const h = html(doc([newSection('text')])); assert.doesNotMatch(h, /immerse\.|x-live|x-gate|imm'/);
 });
 test('every scene renders in each layout, on the page and in the editor, and has code to run it', () => {
-  assert.equal(SCENES.length, 25);
+  assert.equal(SCENES.length, 26);
   for (const t of SCENES) for (const [v] of SECTIONS[t].variants || [['']]) for (const edit of [false, true]) {
     const h = html(doc([toGrid(newSection(t, v ? { variant: v } : {}))]), { edit });
     assert.match(h, /immerse\.js/, t); assert.doesNotMatch(h, /undefined|NaN|\[object/, `${t} ${v}`);
@@ -87,3 +87,24 @@ test('the entrance and the movement come off when the script cannot load', () =>
   assert.match(html(doc([], { gate: 'click' })), /onerror="document\.documentElement\.classList\.remove\('imm','x-gated','x-turn'\)"/);
 });
 test('the runtime files are served', async () => { const { assetPath } = await import('../server/export.js'); assert.ok(fs.existsSync(assetPath('/_ps/immerse.js')) && fs.existsSync(assetPath('/_ps/immerse.css'))); });
+test('every scene has a Features menu, and switching a part off reaches the page', () => {
+  for (const t of SCENES) {
+    const d = SECTIONS[t], off = d.fields.find((f) => f.key === 'off'); assert.ok(off?.options.length || d.fields.some((f) => f.type === 'toggle'), t); if (!off) continue;
+    assert.equal(off.hidden, true, t); for (const [k, l] of off.options) { assert.ok(l, `${t} ${k}`); assert.ok(css.includes(`xno-${k}`) || js.includes(`'${k}'`), `${t}: nothing happens for ${k}`); }
+    const pic = (f) => (f.type === 'gallery' ? [{ media: 'demo:arch' }] : 'demo:arch'), all = off.options.map(([k]) => k).join(' '), s = newSection(t, { heading: 'Hi', words: 'a b', ...Object.fromEntries(d.fields.filter((f) => ['media', 'gallery'].includes(f.type)).map((f) => [f.key, pic(f)])), off: all + ' nonsense"><b>' });
+    assert.equal(s.off, all, t); const h = html(doc([toGrid(s)])); for (const [k] of off.options) assert.ok(h.includes(`xno-${k}`), `${t} ${k}`); assert.doesNotMatch(html(doc([toGrid(newSection(t, { heading: 'Hi', words: 'a b' }))])), /xno-/, t);
+  }
+});
+test('a picture can fill its frame or show all of itself, in scenes, galleries, backgrounds and lines of text', () => {
+  for (const [k, css2] of [['w', 'contain'], ['f', 'cover']]) {
+    const id = 'demo:arch!' + k, want = new RegExp(`object-fit:${css2}!important`);
+    for (const s of [newSection('words', { words: 'a [1] b', images: [{ media: id }] }), newSection('gallery', { images: [{ media: id }] }), newSection('text', { heading: 'x', style: { image: id } }), newSection('flight', { images: [{ media: id }] }), newSection('museum', { items: [{ media: id }] })]) assert.match(html(doc([toGrid(s)])), want, s.type);
+  }
+  assert.match(html(doc([toGrid(newSection('words', { words: 'a [1] b', images: [{ media: 'demo:arch!w' }] }))])), /x-inl" style="aspect-ratio/);
+  assert.match(html(doc([toGrid(newSection('gallery', { images: [{ media: 'yt:aqz-KE-bpKQ!w' }] }))])), /embed\/aqz-KE-bpKQ/);
+  assert.equal(newSection('gallery', { images: [{ media: 'demo:arch!x' }] }).images.length, 0);
+});
+test('marks are drawn on words that arrive one at a time and on words that part', () => {
+  const h = html(doc([toGrid(newSection('words', { words: 'We {wave:make good} things {evil:x}' }))])); assert.match(h, /<span class="ul ul-wave" data-hold><span class="x-wd"[^>]*>make<\/span> <span class="x-wd"[^>]*>good<\/span><\/span>/);
+  const g = html(doc([toGrid(newSection('grow', { heading: 'Step {circle:right/in}' }))])); assert.match(g, /<span>Step <span class="ul ul-circle">right<\/span><\/span> <span><span class="ul ul-circle">in<\/span><\/span>/);
+});

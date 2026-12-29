@@ -1,6 +1,6 @@
 // Diorama's own scenes: a paper theatre, a darkroom tray, a radio dial, a camera over a table, loose letters and a playable wall.
 // They follow the same rule as the others: readable HTML first, the scene on top.
-import { esc, clamp } from './util.js';
+import { esc, clamp, inked } from './util.js';
 import { toneFill, toneHex, ownTone } from './theme.js';
 
 // Paper scenery, cut from a seeded random line so that the same piece always comes out the same.
@@ -22,7 +22,7 @@ export const inkOf = (c, v) => (ownTone(v) ? toneHex(c.doc.theme, v) : INK[v]);
 export const INK = { accent: 'var(--a1)', second: 'var(--a2)', ink: 'var(--fg)', paper: 'var(--bg)', tint: 'var(--tint)' };
 export const TONES = [['accent', 'Accent'], ['second', 'Second accent'], ['ink', 'Text color'], ['paper', 'Background'], ['tint', 'Tint']];
 
-export const originals = ({ HEAD, BTN, opt, buttons, empty, scn, vis, cover, title, linked, FULL, BUTTONS, len }) => {
+export const originals = ({ HEAD, BTN, opt, buttons, empty, scn, vis, cover, shape, title, linked, FULL, BUTTONS, len }) => {
   const G = 'Diorama originals';
   return {
     theatre: {
@@ -63,7 +63,7 @@ export const originals = ({ HEAD, BTN, opt, buttons, empty, scn, vis, cover, tit
       fields: [HEAD, { key: 'text', type: 'rich', label: 'Text' }, { key: 'items', type: 'items', label: 'Things on the table', max: 20, title: 'title', fields: [{ key: 'kind', type: 'select', label: 'Type', options: opt(['print', 'Print'], ['note', 'Paper note'], ['words', 'Big words']), def: 'print' }, { key: 'title', type: 'text', label: 'Title' }, { key: 'body', type: 'textarea', label: 'Text' }, { key: 'media', type: 'media', label: 'Picture or video', accept: 'visual', when: (q) => q.kind === 'print' }, { key: 'tone', type: 'tone', label: 'Paper', options: TONES, def: 'paper', when: (q) => q.kind !== 'words' }, { key: 'href', type: 'link', label: 'Link' }] },
         { key: 'per', type: 'range', label: 'Scrolling for each', min: 0.4, max: 2, step: 0.1, unit: ' screens', def: 0.8 }, { key: 'mess', type: 'range', label: 'Untidiness', min: 0, max: 100, step: 5, unit: '%', def: 60 }, { key: 'end', type: 'text', label: 'Words when the camera pulls back' }],
       preset: { heading: 'Start here', items: [{ kind: 'note', title: 'A note', body: 'Write on it.', tone: 'second' }, { title: 'A print' }, { kind: 'words', title: 'Then this' }, { title: 'Another print' }], end: 'That is the whole story' },
-      render: (c, s) => scn(c, 'table', `<div class="x-top2"><svg class="x-str" aria-hidden="true"><path/></svg><div class="x-it k-words" data-k="words">${title(c, s, 'h1 sz-xl')}${c.rich(s, 'text', 'lead', '')}</div>${s.items.map((q, i) => { const m = q.kind === 'print' && c.media(q.media), ar = m && m.w && m.h ? clamp(m.w / m.h, 0.6, 1.8) : 1.4; const f = toneFill(c.doc.theme, q.tone); return linked(c, q.href, `x-it k-${q.kind} xd-${f.k}`, `${q.kind === 'print' ? `<div class="x-pp">${vis(c, m, '50vw', i < 3) || (c.edit ? empty(c, 'Add a picture') : '')}</div>` : ''}<div class="x-iw">${c.text(s, `items.${i}.title`, q.kind === 'words' ? 'h2' : 'h3', q.kind === 'words' ? 'h1 sz-xl' : 'h3', 'Title')}${c.text(s, `items.${i}.body`, 'p', 'pre', '')}</div>`).replace('class="x-it', `data-k="${q.kind}" style="--ar:${ar.toFixed(3)};${f.st}" class="x-it`); }).join('')}</div>${s.end ? `<p class="x-fin h2">${esc(s.end)}</p>` : ''}`, { screens: Math.max(2, (s.items.length + 1) * s.per), still: 1, cls: 'xq-' + s.variant, data: ` data-mess="${s.mess}"` })
+      render: (c, s) => scn(c, 'table', `<div class="x-top2"><svg class="x-str" aria-hidden="true"><path/></svg><div class="x-it k-words" data-k="words">${title(c, s, 'h1 sz-xl')}${c.rich(s, 'text', 'lead', '')}</div>${s.items.map((q, i) => { const m = q.kind === 'print' && c.media(q.media), ar = m && m.w && m.h ? shape(m, 0.6, 1.8) : 1.4; const f = toneFill(c.doc.theme, q.tone); return linked(c, q.href, `x-it k-${q.kind} xd-${f.k}`, `${q.kind === 'print' ? `<div class="x-pp">${vis(c, m, '50vw', i < 3) || (c.edit ? empty(c, 'Add a picture') : '')}</div>` : ''}<div class="x-iw">${c.text(s, `items.${i}.title`, q.kind === 'words' ? 'h2' : 'h3', q.kind === 'words' ? 'h1 sz-xl' : 'h3', 'Title')}${c.text(s, `items.${i}.body`, 'p', 'pre', '')}</div>`).replace('class="x-it', `data-k="${q.kind}" style="--ar:${ar.toFixed(3)};${f.st}" class="x-it`); }).join('')}</div>${s.end ? `<p class="x-fin h2">${inked(s.end)}</p>` : ''}`, { screens: Math.max(2, (s.items.length + 1) * s.per), still: 1, cls: 'xq-' + s.variant, data: ` data-mess="${s.mess}"` })
     },
     letters: {
       scene: true, label: 'Loose letters', group: G, hint: 'The headline comes off the wall. Letters fall, pile up and can be thrown around, then put back.', style: FULL,

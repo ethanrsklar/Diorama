@@ -1,5 +1,5 @@
 // Turns a site document into HTML. Used for published pages, the live preview and exports.
-import { esc, escMarked, marks, safeUrl, slugify, uid, isHex, getPath, isTz, allSections, wordsOf, webVideo, WEB_ID } from './util.js';
+import { esc, escMarked, marks, safeUrl, slugify, uid, isHex, getPath, isTz, allSections, wordsOf, webVideo, WEB_ID, bareId, fitOf } from './util.js';
 import { cleanRich, plain } from './sanitize.js';
 import { EXTRAS, cleanTheme, cleanField, themeCss, readableOn, contrast, scheme, mix } from './theme.js';
 import { SECTIONS, cleanSection, cleanFields, clip } from './sections.js';
@@ -79,7 +79,7 @@ export const SOCIAL = ['Instagram', 'YouTube', 'Vimeo', 'TikTok', 'Behance', 'Li
 
 const str = (v, n) => String(v ?? '').replace(/\u0000/g, '').slice(0, n);
 const clean = cleanFields;
-const mediaId = (v) => (typeof v === 'string' && (/^(demo:)?[\w-]{1,40}$/.test(v) || WEB_ID.test(v)) ? v : '');
+const mediaId = (v) => (typeof v === 'string' && (/^(demo:)?[\w-]{1,40}$/.test(bareId(v)) || WEB_ID.test(bareId(v))) ? v : '');
 
 // Accepts anything and returns a complete, well-formed document.
 export function cleanDoc(d) {
@@ -144,13 +144,13 @@ export function makeCtx({ doc, page, media = {}, siteId = '', edit = false, isSt
   const c = {
     doc, page, edit, static: isStatic, allowCode, appUrl, base, first: false, live: !!live, ...(live || {}), // `live` carries what only a server knows: stock, comments, totals raised.
     socials: () => socials(c), video: (d) => (d.video || d.media ? SECTIONS.video.render(c, { variant: 'grid', columns: 1, gap: 0, ratio: '16/9', items: [{ url: d.video, media: d.media, poster: d.image, title: '', caption: '' }] }) : ''),
-    media(id) { if (!id) return null; return (cache[id] ??= id.startsWith('demo:') ? demoMedia(id, base) : webVideo(id) || ( Object.hasOwn(media, id) ? mediaFrom(media[id], siteId) : null)); },
+    media(full) { if (!full) return null; const fit = fitOf(full), id = bareId(full); if (fit) { const m = c.media(id); return m && (cache[full] ??= { ...m, fit }); } return (cache[id] ??= id.startsWith('demo:') ? demoMedia(id, base) : webVideo(id) || ( Object.hasOwn(media, id) ? mediaFrom(media[id], siteId) : null)); },
     img(m, { sizes = '100vw', r = 'auto', alt, eager } = {}) {
       const set = m.widths.length > 1 ? ` srcset="${m.widths.map((w) => `${esc(m.src(w))} ${w}w`).join(', ')}" sizes="${sizes}"` : '';
-      const st = [`background-color:${isHex(m.color) ? m.color : 'transparent'}`];
+      const st = [`background-color:${isHex(m.color) && m.fit !== 'w' ? m.color : 'transparent'}`]; if (m.fit) st.push(`object-fit:${m.fit === 'w' ? 'contain' : 'cover'}!important`);
       if (r && r !== 'auto') st.push(`aspect-ratio:${r}`);
       if (doc.focus?.[m.id]) st.push(`object-position:${doc.focus[m.id].replace(/(\d+)/g, '$1%')}`);
-      return `<img src="${esc(m.src(1600))}"${set} width="${m.w || 1600}" height="${m.h || 1067}" alt="${esc(m.alt || alt || '')}" style="${st.join(';')}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+      return `<img src="${esc(m.src(1600))}"${set} width="${m.w || 1600}" height="${m.h || 1067}" alt="${esc(m.alt || alt || '')}" style="${st.join(';')}"${m.fit === 'w' ? ' data-whole' : ''}${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
     },
     resolve(link) {
       const s = String(link || '');
