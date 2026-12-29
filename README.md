@@ -27,13 +27,12 @@ Press **Add section** and look under Diorama originals and Scenes. Each one is a
 
 ### Diorama originals
 
-Fourteen scenes thought up for Diorama, rather than taken from what other immersive sites do. Eight of them are places in three dimensions:
+Sixteen scenes thought up for Diorama, rather than taken from what other immersive sites do. Seven of them are places in three dimensions:
 
 | Scene | What visitors get |
 | --- | --- |
 | City that spells a word | They start down in the streets, with lit windows and traffic. Scrolling lifts them over the roofs and the towers turn out to be your name, in your heading font. Night, dusk, daylight or a white model. |
 | Small planet | A little world made in your colors, with projects planted around it. Scroll or drag to roll it. Every world number is a different map. |
-| Numbers as towers | Up to eight stats stand as towers with the figures on their faces. Scrolling walks from one to the next as each rises and counts up, then pulls back to show them all. Towers in a row, round columns or a circle. |
 | Museum after dark | Your pictures hang in a building with the lights off, and visitors carry the torch. Or lamps that notice them, or the lights on. |
 | Snow globe | A globe to shake, with a house, a forest, a town or your own picture inside. Scrolling goes through the glass and into the snow. |
 | Pop-up book | A book opens and each turn of the page stands up a new paper scene around your picture. |
@@ -50,6 +49,14 @@ The other six are flat, made of paper, light and sound:
 | Camera over a table | Prints, notes and words lie on one huge surface. Scrolling flies a camera from one to the next, then pulls back to show the lot. |
 | Loose letters | The headline falls off the wall. Letters pile up and can be thrown, on Earth, on the Moon, upside down or in space, then put back. |
 | Playable wall | Every tile is a note. Visitors play the page with the pointer or keyboard and loop what they played. |
+
+Three are made for stats. Each lights up one number at a time, on a solid background in the exact colors of your palette:
+
+| Scene | What visitors get |
+| --- | --- |
+| Stats, one at a time | Each stat counts up and draws its own chart (ring, bar, a hundred dots or a small line) before handing over to the next. One fills the screen, a list that lights up, numbers on a turning wheel, or a wall of cards. The background can take each stat's color. |
+| Graph that draws itself | A line, area or bar graph, flat or in 3D, with up to four lines. It stops at every point, lights it up with its value and a note, then pulls back to show the whole thing. |
+| Numbers as towers | Up to eight stats stand as towers with the figures on their faces. In a row, round columns or a circle. Floor in a solid color, lit, or with reflections. |
 
 There is also a live backdrop that matches the hour where each visitor is, and moves the day along as they scroll.
 

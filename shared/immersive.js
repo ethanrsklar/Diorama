@@ -1,6 +1,7 @@
 // Scenes: full-screen sections that respond to the scroll, the pointer and sound.
 // Each one renders ordinary HTML that reads well by itself. runtime/immerse.js and immerse.css turn it into the scene,
 // so search engines, screen readers and visitors who ask for less motion get the content without the movement.
+import { stats } from './stats.js';
 import { esc, clamp, inked, unmark, MARKS } from './util.js';
 import { toneFill } from './theme.js';
 import { originals } from './originals.js';
@@ -16,7 +17,9 @@ const FEATURES = {
   popup: { title: 'Title on the cover', caps: 'Page titles', text: 'Page text', papers: 'Cut paper', pointer: 1 },
   buried: { text: 1, btns: 1, demo: 'Digs by itself while nobody does', tip: 1, pointer: 'Light follows the pointer' },
   shards: { caps: 1, list: 1, pointer: 1 },
-  monuments: { title: 1, text: 1, caps: 'Details below each number', count: 'Numbers count up', rise: 'Towers rise from the floor', shine: 'Polished floor', shadows: 'Shadows', over: 'Pull back at the end to show them all', pointer: 1 },
+  monuments: { title: 1, text: 1, caps: 'Details below each number', count: 'Numbers count up', rise: 'Towers rise from the floor', focus: 'Light up one at a time', shadows: 'Shadows', over: 'Pull back at the end to show them all', pointer: 1 },
+  figures: { title: 1, focus: 'Dim the ones that wait', count: 'Numbers count up', charts: 'Charts', draw: 'Charts draw themselves', caps: 'Details', prog: 'Progress marks' },
+  graph: { title: 1, text: 1, focus: 'Light up one point at a time', values: 'Large value beside the graph', count: 'Values run between points', caps: 'Notes', rise: 'Draws as visitors scroll', dots: 'Dots on the points', guide: 'Guide line to the bottom', grid: 'Grid lines', axis: 'Labels along the bottom', over: 'Pull back at the end to show it all', pointer: 1 },
   theatre: { title: 1, text: 1, btns: 1, shadows: 'Paper shadows', pointer: 1 },
   darkroom: { title: 1, caps: 1, wire: 'Prints on the line', ripple: 'Ripples', tip: 1, pointer: 1 },
   dial: { title: 1, caps: 'Text of each station', freq: 'Frequencies', noise: 'Static', scramble: 'Scrambled letters', presets: 'Preset buttons' },
@@ -55,6 +58,7 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
   const G = 'Scenes';
   return withFeatures({
     ...originals3d({ HEAD, BTN, opt, buttons, empty, scn, vis, cover, shape, title, linked, FULL, BUTTONS, len }),
+    ...stats({ HEAD, opt, empty, scn, title, FULL }),
     ...originals({ HEAD, BTN, opt, buttons, empty, scn, vis, cover, shape, title, linked, FULL, BUTTONS, len }),
     object: {
       scene: true, label: '3D object', group: G, hint: 'A glass, chrome or clay object floating over giant words. It bends what is behind it and follows the pointer.', style: FULL,

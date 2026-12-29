@@ -24,7 +24,7 @@ test('a page without scenes or immersive settings loads none of it', () => {
   const h = html(doc([newSection('text')])); assert.doesNotMatch(h, /immerse\.|x-live|x-gate|imm'/);
 });
 test('every scene renders in each layout, on the page and in the editor, and has code to run it', () => {
-  assert.equal(SCENES.length, 26);
+  assert.equal(SCENES.length, 28);
   for (const t of SCENES) for (const [v] of SECTIONS[t].variants || [['']]) for (const edit of [false, true]) {
     const h = html(doc([toGrid(newSection(t, v ? { variant: v } : {}))]), { edit });
     assert.match(h, /immerse\.js/, t); assert.doesNotMatch(h, /undefined|NaN|\[object/, `${t} ${v}`);
@@ -107,4 +107,11 @@ test('a picture can fill its frame or show all of itself, in scenes, galleries, 
 test('marks are drawn on words that arrive one at a time and on words that part', () => {
   const h = html(doc([toGrid(newSection('words', { words: 'We {wave:make good} things {evil:x}' }))])); assert.match(h, /<span class="ul ul-wave" data-hold><span class="x-wd"[^>]*>make<\/span> <span class="x-wd"[^>]*>good<\/span><\/span>/);
   const g = html(doc([toGrid(newSection('grow', { heading: 'Step {circle:right/in}' }))])); assert.match(g, /<span>Step <span class="ul ul-circle">right<\/span><\/span> <span><span class="ul ul-circle">in<\/span><\/span>/);
+});
+test('stats: charts follow their numbers, and a graph keeps the values it was given', () => {
+  const f = html(doc([toGrid(newSection('figures', { items: [{ value: '64%', show: 'dots', part: 10 }, { value: '3 of 4', show: 'ring', part: 75 }, { value: '9', show: 'line', points: '1, x, 5' }] }))]));
+  assert.equal((f.match(/<i class="v"/g) || []).length, 64); assert.match(f, /--p:75/); assert.match(f, /x-ch2 spark/); assert.doesNotMatch(f, /NaN|undefined/);
+  const g = html(doc([toGrid(newSection('graph', { labels: 'Jan, Feb', before: '$', after: 'k', items: [{ title: 'A', points: '-1.5, 1200' }] }))])); assert.match(g, /<td>-\$1\.5k<\/td>/); assert.match(g, /<td>\$1,200\.0k<\/td>/); assert.match(g, /Feb/); assert.doesNotMatch(g, /NaN|undefined/);
+  for (const items of [[], [{ points: '5' }], [{ points: '0, 0, 0' }], [{ points: '-4, -9' }]]) for (const variant of ['flat', 'bars3']) assert.doesNotMatch(html(doc([toGrid(newSection('graph', { variant, items }))])), /NaN|undefined|Infinity/);
+  assert.match(html(doc([toGrid(newSection('monuments', { items: [{ value: '1' }] }))])), /data-floor="solid"/);
 });
