@@ -2,7 +2,7 @@
 
 A free, open source builder for immersive websites. Scenes that play as visitors scroll, 3D objects, live backdrops, sound and entrances, all made in a visual editor. Diorama is a version of [Proofsheet](https://github.com/ethanrsklar/proofsheet) and keeps everything it does: the block grid, blogs, stores, forms, passwords, your own domain. Sites exported from Proofsheet open here.
 
-**[Open the builder](https://ethanrsklar.github.io/diorama/)**
+**[Open the builder](https://ethanrsklar.github.io/Diorama/)**
 
 ![The editor](docs/images/editor.jpg)
 
@@ -134,7 +134,7 @@ Photos are resized to WebP and location data is removed from the copies visitors
 
 | | On GitHub Pages | On your own server |
 | --- | --- | --- |
-| Where | [ethanrsklar.github.io/diorama](https://ethanrsklar.github.io/diorama/) | A computer you run |
+| Where | [ethanrsklar.github.io/Diorama](https://ethanrsklar.github.io/Diorama/) | A computer you run |
 | Sites are hosted | Free, in each person's own GitHub account | On your server, for everyone you allow |
 | Accounts | GitHub, needed only to publish | Built in, with invites and storage limits |
 | Custom domains | Yes | Yes |

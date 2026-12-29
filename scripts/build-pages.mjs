@@ -23,6 +23,6 @@ const page = (s) => rel(s).replace('<html lang="en">', '<html lang="en" data-loc
 fs.writeFileSync(path.join(dist, 'index.html'), page(fs.readFileSync(path.join(root, 'web/index.html'), 'utf8')).replace(/(href|src)="(web|_ps)\//g, `$1="${ver}/$2/`));
 // Copies of the page from before releases had their own folder still ask for these two files.
 fs.mkdirSync(path.join(dist, 'web')); fs.writeFileSync(path.join(dist, 'web/app.js'), `import '../${ver}/web/app.js';\n`); fs.copyFileSync(path.join(out, 'web/app.css'), path.join(dist, 'web/app.css'));
-fs.writeFileSync(path.join(dist, '404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><title>Page not found</title><p>Page not found. <a href="https://ethanrsklar.github.io/diorama/">Open Diorama</a></p></html>');
+fs.writeFileSync(path.join(dist, '404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><title>Page not found</title><p>Page not found. <a href="https://ethanrsklar.github.io/Diorama/">Open Diorama</a></p></html>');
 fs.writeFileSync(path.join(dist, '.nojekyll'), '');
 console.log('Built dist/');
