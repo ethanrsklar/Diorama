@@ -61,15 +61,19 @@ export const THEME_FIELDS = [
     { key: 'fg', type: 'color', label: 'Text', def: '#16181a' },
     { key: 'accent', type: 'color', label: 'Accent', def: '#16181a' },
     { key: 'accent2', type: 'color', label: 'Second accent', hint: 'Used by glows, tiles and duotones', def: '#5b8def' },
-    { key: 'tint', type: 'color', label: 'Tinted sections', def: '#f1f2f2' }] },
+    { key: 'tint', type: 'color', label: 'Tinted sections', def: '#f1f2f2' },
+    ...['x1', 'x2', 'x3', 'x4', 'x5', 'x6'].map((key, i) => ({ key, type: 'color', label: `Extra color ${i + 1}`, ...(i ? {} : { hint: 'Extra colors join the swatches everywhere you pick a color' }), def: '', clear: true, ...(i ? { when: (t) => !!t[`x${i}`] || !!t[key] } : {}) }))] },
   { group: 'Type', fields: [
     { key: 'heading', type: 'font', label: 'Headings', def: 'inter' },
     { key: 'body', type: 'font', label: 'Body', def: 'inter' },
-    { key: 'headingWeight', type: 'range', label: 'Heading weight', min: 100, max: 900, step: 50, def: 600 },
+    { key: 'fmtH', type: 'format', label: 'All headings', def: '' }, { key: 'fmtB', type: 'format', label: 'All body text', def: '' }, { key: 'fmtN', type: 'format', label: 'Menu links', def: '' }, { key: 'fmtA', type: 'format', label: 'Links in text', def: '' }, { key: 'fmtBtn', type: 'format', label: 'Buttons', def: '' },
+    { key: 'headingWeight', type: 'range', label: 'Heading weight', when: (t) => !/b/.test(t.fmtH || ''), min: 100, max: 900, step: 50, def: 600 },
     { key: 'headingScale', type: 'range', label: 'Heading size', min: 60, max: 180, step: 5, unit: '%', def: 100 },
     { key: 'tracking', type: 'range', label: 'Heading letter spacing', min: -8, max: 20, step: 1, def: -2 },
     { key: 'headingCase', type: 'select', label: 'Heading case', options: [['none', 'As typed'], ['uppercase', 'Uppercase'], ['lowercase', 'Lowercase']], def: 'none' },
     { key: 'headingLook', type: 'select', label: 'Heading look', options: [['solid', 'Solid'], ['twotone', 'Second line faded'], ['outline', 'Second line outlined'], ['shadow', 'Hard shadow']], def: 'solid' },
+    { key: 'bodyWeight', type: 'range', label: 'Body weight', min: 200, max: 700, step: 50, def: 400, when: (t) => !/b/.test(t.fmtB || '') },
+    { key: 'bodyTrack', type: 'range', label: 'Body letter spacing', min: -4, max: 12, step: 1, def: 0 },
     { key: 'bodySize', type: 'range', label: 'Body size', min: 14, max: 22, step: 1, unit: 'px', def: 17 },
     { key: 'lineHeight', type: 'range', label: 'Body line height', min: 130, max: 200, step: 5, unit: '%', def: 160 }] },
   { group: 'Layout', fields: [
@@ -100,12 +104,31 @@ export const THEME_FIELDS = [
     { key: 'loaderMin', type: 'range', label: 'Show for at least', min: 0, max: 3000, step: 100, unit: 'ms', def: 800, when: (t) => t.loader },
     { key: 'loaderOnce', type: 'toggle', label: 'Only on the first page of a visit', def: true, when: (t) => t.loader }]},
   { group: 'Motion', fields: [
+    { key: 'ulHow', type: 'select', label: 'Marked text draws', hint: 'Select words on the page and press the pen in the toolbar to underline, circle or highlight them', options: [['once', 'Once, when it comes into view'], ['scroll', 'Along with the scroll'], ['again', 'Every time it comes into view']], def: 'once' },
+    { key: 'ulC', type: 'tone', label: 'Line color', options: [['accent', 'Accent'], ['second', 'Second accent'], ['same', 'Same as the text']], def: 'accent' },
+    { key: 'ulW', type: 'range', label: 'Line weight', min: 40, max: 250, step: 10, unit: '%', def: 100 },
+    { key: 'ulT', type: 'range', label: 'Drawing time', min: 0.2, max: 3, step: 0.1, unit: 's', def: 0.9, when: (t) => t.ulHow !== 'scroll' },
     { key: 'motion', type: 'select', label: 'As sections scroll in', options: [['none', 'Nothing'], ['fade', 'Fade'], ['rise', 'Rise'], ['wipe', 'Wipe images'], ['pop', 'Pop'], ['slide', 'Slide in']], def: 'none' }] }
 ];
 export const ALL_THEME_FIELDS = THEME_FIELDS.flatMap((g) => g.fields);
 
+// A color inside an element is a palette name, a lighter or darker shade of one, an extra color or any hex value.
+// Names follow the palette when it changes.
+export const EXTRAS = ['x1', 'x2', 'x3', 'x4', 'x5', 'x6'];
+const SHADE = /^(accent|second|ink|paper|tint|x[1-6])-([ld])$/, SAME = { accent2: 'second', fg: 'ink', bg: 'paper' };
+export const ownTone = (v) => isHex(v) || EXTRAS.includes(v) || SHADE.test(v || '');
+export function toneHex(t, v) {
+  if (isHex(v)) return v; const m = SHADE.exec(v || ''); if (m) return mix(toneHex(t, m[1]), m[2] === 'l' ? '#ffffff' : '#000000', m[2] === 'l' ? 0.45 : 0.38);
+  const k = SAME[v] || v; if (EXTRAS.includes(k)) return t[k] || t.accent;
+  return { second: t.accent2, ink: t.fg, paper: t.bg, tint: t.tint, deep: lum(t.bg) < lum(t.fg) ? t.bg : t.fg }[k] || t.accent;
+}
+// Filled elements: the class for a palette name, or the color and a readable text color set on the element itself.
+export const toneFill = (t, v) => { if (!ownTone(v)) return { k: v, st: '' }; const h = toneHex(t, v); return { k: 'own', st: `--cb:${h};--cf:${readableOn(h, t.fg, t.bg)};` }; };
+
 export function cleanField(f, v) {
   switch (f.type) {
+    case 'format': return ['b', 'i', 'u', 'c'].filter((k) => String(v ?? f.def ?? '').includes(k)).join('');
+    case 'tone': return ownTone(v) || f.options.some(([o]) => o === v) ? String(v).toLowerCase() : f.def ?? f.options[0][0];
     case 'color': return isHex(v) ? v.toLowerCase() : f.def ?? '';
     case 'font': return FONTS.some((x) => x.id === v) || /^c:\w{4,40}$/.test(v || '') ? v : f.def;
     case 'range': return v == null || !Number.isFinite(+v) ? f.def : clamp(v, f.min, f.max);
@@ -124,12 +147,20 @@ export const scheme = (bg, fg, accent, tint) => {
   return `--bg:${bg};--fg:${fg};--accent:${accent};--on-accent:${readableOn(accent, bg)};--link:${contrast(accent, bg) >= 3 ? accent : fg};--muted:${muted};--line:${line};--tint:${tint};`;
 };
 
+// Bold, italic, underline and capitals for one kind of text across the whole site.
+const HEADS = ':is(.h1,.h2,.h3,.x-say,.x-part,.x-ghost,.x-giant)';
+function formats(t) {
+  const F = (sel, f, weight = 700) => { const l = [/b/.test(f) && weight && `font-weight:${weight}`, /i/.test(f) && 'font-style:italic', /u/.test(f) && 'text-decoration:underline;text-decoration-thickness:.07em;text-underline-offset:.14em', /c/.test(f) && 'text-transform:uppercase'].filter(Boolean); return l.length ? `${sel}{${l.join(';')}}` : ''; };
+  const b = t.fmtB, bw = /b/.test(b) ? 700 : t.bodyWeight, body = [bw !== 400 && `font-weight:${bw}`, t.bodyTrack && `letter-spacing:${t.bodyTrack / 100}em`, /i/.test(b) && 'font-style:italic', /c/.test(b) && 'text-transform:uppercase'].filter(Boolean);
+  return (body.length ? `\n.ps{${body.join(';')}}${/[ic]/.test(b) || t.bodyTrack ? `.ps ${HEADS}{font-style:normal;letter-spacing:var(--ht);text-transform:var(--hc)}.ps :is(.btn,.hd nav a){font-style:normal;letter-spacing:normal;text-transform:none}.ps .btn{text-transform:var(--bc)}` : ''}${bw >= 600 ? '.ps strong{font-weight:900}' : ''}` : '') + F('.ps .rt :is(p,li)', b.includes('u') ? 'u' : '') + F(`.ps ${HEADS}`, t.fmtH, 0) + F('.ps .hd nav a', t.fmtN) + F('.ps .rt a', t.fmtA) + F('.ps .btn', t.fmtBtn);
+}
 export function themeCss(t, fontBase) {
   const w = fontById(t.heading).w;
-  const hw = clamp(t.headingWeight, w[0], w[1]);
+  const hw = /b/.test(t.fmtH) ? Math.max(700, Math.min(t.headingWeight, 900)) : clamp(t.headingWeight, w[0], w[1]); // A typeface without a bold is thickened by the browser.
   return `${fontFaces([t.heading, t.body], fontBase)}
-:root{${scheme(t.bg, t.fg, t.accent, t.tint)}--font-h:${fontStack(t.heading)};--font-b:${fontStack(t.body)};--hw:${hw};--hs:${t.headingScale / 100};--ht:${t.tracking / 100}em;--hc:${t.headingCase};--fs:${t.bodySize}px;--lh:${t.lineHeight / 100};--pw:${t.pageWidth}px;--gut:${t.gutter}px;--xgut:${t.gutter}px;--sp:${t.spacing / 100};--frame:${t.frame}px;--rad:${t.radius}px;--brad:${t.btnRadius}px;--a1:${t.accent};--a2:${t.accent2};--on-a1:${readableOn(t.accent, t.bg)};--on-a2:${readableOn(t.accent2, t.bg, t.fg)};--bc:${t.btnCase};--pg:${t.bg};--tx:${t.fg};--lite:${lum(t.bg) < lum(t.fg) ? t.fg : t.bg};--deep:${lum(t.bg) < lum(t.fg) ? t.bg : t.fg};}
+:root{${scheme(t.bg, t.fg, t.accent, t.tint)}--font-h:${fontStack(t.heading)};--font-b:${fontStack(t.body)};--hw:${hw};--hs:${t.headingScale / 100};--ht:${t.tracking / 100}em;--hc:${t.headingCase};--fs:${t.bodySize}px;--lh:${t.lineHeight / 100};--pw:${t.pageWidth}px;--gut:${t.gutter}px;--xgut:${t.gutter}px;--sp:${t.spacing / 100};--frame:${t.frame}px;--rad:${t.radius}px;--brad:${t.btnRadius}px;--a1:${t.accent};--a2:${t.accent2};--on-a1:${readableOn(t.accent, t.bg)};--on-a2:${readableOn(t.accent2, t.bg, t.fg)};--bc:${t.btnCase};${EXTRAS.filter((k) => t[k]).map((k) => `--${k}:${t[k]};`).join('')}--ulc:${t.ulC === 'same' ? 'currentColor' : toneHex(t, t.ulC)};--ulw:${t.ulW / 100};--ult:${t.ulT}s;--pg:${t.bg};--tx:${t.fg};--lite:${lum(t.bg) < lum(t.fg) ? t.fg : t.bg};--deep:${lum(t.bg) < lum(t.fg) ? t.bg : t.fg};}
+${['second', ...EXTRAS].filter((k) => k === 'second' || t[k]).map((k) => { const h = toneHex(t, k), f = readableOn(h, t.fg, t.bg); return `.sc-${k}{${scheme(h, f, contrast(t.accent, h) >= 3 ? t.accent : f, mix(h, f, 0.1))}}`; }).join('')}
 .sc-tint{${scheme(t.tint, readableOn(t.tint, t.fg, t.bg), t.accent, mix(t.tint, t.fg, 0.08))}}
 .sc-inverse{${scheme(t.fg, readableOn(t.fg, t.bg), contrast(t.accent, t.fg) >= 3 ? t.accent : t.bg, mix(t.fg, t.bg, 0.1))}}
-.sc-accent{${scheme(t.accent, readableOn(t.accent, t.bg, t.fg), readableOn(t.accent, t.bg, t.fg), mix(t.accent, t.bg, 0.12))}}`;
+.sc-accent{${scheme(t.accent, readableOn(t.accent, t.bg, t.fg), readableOn(t.accent, t.bg, t.fg), mix(t.accent, t.bg, 0.12))}}${formats(t)}`;
 }

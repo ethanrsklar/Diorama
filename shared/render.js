@@ -1,7 +1,7 @@
 // Turns a site document into HTML. Used for published pages, the live preview and exports.
-import { esc, safeUrl, slugify, uid, isHex, getPath, isTz, allSections, wordsOf, webVideo, WEB_ID } from './util.js';
+import { esc, escMarked, marks, safeUrl, slugify, uid, isHex, getPath, isTz, allSections, wordsOf, webVideo, WEB_ID } from './util.js';
 import { cleanRich, plain } from './sanitize.js';
-import { cleanTheme, cleanField, themeCss, readableOn, contrast, scheme, mix } from './theme.js';
+import { EXTRAS, cleanTheme, cleanField, themeCss, readableOn, contrast, scheme, mix } from './theme.js';
 import { SECTIONS, cleanSection, cleanFields, clip } from './sections.js';
 import { wrap } from './grid.js';
 import { COLLECTIONS, GROUPS, itemTop, itemEnd, isLive, accessOf, pathOf, parentOf, usesStore, jsonLd } from './collections.js';
@@ -12,7 +12,7 @@ import { SOCIAL_ICONS, OUTLINE } from './social-icons.js';
 
 export const MAX_PAGES = 2000; // Pages, posts, products and events together.
 const o2 = (...a) => a, tabbed = (tab, l) => l.map((f) => ({ ...f, tab }));
-const TONES = [['base', 'Base'], ['tint', 'Tint'], ['inverse', 'Inverse'], ['accent', 'Accent']];
+const TONES = [['base', 'Base'], ['tint', 'Tint'], ['inverse', 'Inverse'], ['accent', 'Accent'], ['second', 'Second'], ...EXTRAS.map((k, i) => [k, `Extra ${i + 1}`])];
 const side = (h) => h.layout === 'side', menuOnly = (h) => h.layout === 'overlay';
 // Each field names the tab it belongs to in the editor.
 export const HEADER_FIELDS = [
@@ -118,7 +118,7 @@ export function cleanDoc(d) {
     social: (Array.isArray(d.social) ? d.social : []).filter((s) => s && typeof s === 'object').slice(0, 20).map((s) => ({ id: str(s.id, 20).replace(/\W/g, '') || uid(), type: SOCIAL.includes(s.type) ? s.type : 'Other', label: str(s.label, 40), url: str(s.url, 500) })),
     tz: isTz(d.tz) ? d.tz : 'UTC', ...Object.fromEntries(Object.entries(GROUPS).map(([k, f]) => [k, cleanFields(f, d[k])])),
     redirects: (Array.isArray(d.redirects) ? d.redirects : []).filter((r) => r && typeof r === 'object').slice(0, 500).map((r) => ({ id: str(r.id, 20).replace(/\W/g, '') || uid(), from: str(r.from, 300), to: str(r.to, 1000), temp: !!r.temp })),
-    fonts: (Array.isArray(d.fonts) ? d.fonts : []).filter((f) => f && /^\w{4,40}$/.test(f.media)).slice(0, 12).map((f) => ({ name: str(f.name, 60).replace(/["\\<>;{}]/g, '') || 'Font', media: f.media })), focus: Object.fromEntries(Object.entries(d.focus && typeof d.focus === 'object' ? d.focus : {}).filter(([k, v]) => mediaId(k) && /^\d{1,3} \d{1,3}$/.test(v)).slice(0, 5000)),
+    fonts: (Array.isArray(d.fonts) ? d.fonts : []).filter((f) => f && /^\w{4,40}$/.test(f.media)).slice(0, 24).map((f) => ({ name: str(f.name, 60).replace(/["\\<>;{}]/g, '') || 'Font', media: f.media, ...(Array.isArray(f.files) && f.files.length ? { files: f.files.filter((x) => x && /^\w{4,40}$/.test(x.media)).slice(0, 20).map((x) => ({ media: x.media, w: Math.min(900, Math.max(0, Math.round(+x.w / 100) * 100 || 0)), i: !!x.i })) } : {}) })), focus: Object.fromEntries(Object.entries(d.focus && typeof d.focus === 'object' ? d.focus : {}).filter(([k, v]) => mediaId(k) && /^\d{1,3} \d{1,3}$/.test(v)).slice(0, 5000)),
     notFound: pages.some((p) => p.kind === 'page' && p.id === d.notFound) ? d.notFound : '',
     locks: cleanLocks(d.locks), lockAll: /^\w{4,20}$/.test(d.lockAll || '') ? d.lockAll : '',
     css: str(d.css, 100000), head: str(d.head, 50000), home, pages
@@ -169,12 +169,12 @@ export function makeCtx({ doc, page, media = {}, siteId = '', edit = false, isSt
     text(s, key, tag, cls, ph, extra = '') {
       const v = getPath(s, key) || '';
       if (!v && (!edit || !ph)) return '';
-      return `<${tag}${cls ? ` class="${cls}"` : ''}${edit ? ` data-e="${esc(key)}" data-ph="${esc(ph || '')}"` : ''}${extra}>${(() => { const l = esc(v).split('\n'); return l.length > 1 && /\bh[12]\b/.test(cls) ? `${l[0]}<br><span class="l2">${l.slice(1).join('<br>')}</span>` : l.join('<br>'); })()}</${tag}>`;
+      return `<${tag}${cls ? ` class="${cls}"` : ''}${edit ? ` data-e="${esc(key)}" data-ph="${esc(ph || '')}"` : ''}${extra}>${(() => { const l = marks(escMarked(v)).split('\n'); return l.length > 1 && /\bh[12]\b/.test(cls) ? `${l[0]}<br><span class="l2">${l.slice(1).join('<br>')}</span>` : l.join('<br>'); })()}</${tag}>`;
     },
     rich(s, key, cls, ph) {
       const v = getPath(s, key) || '';
       if (!v && (!edit || !ph)) return '';
-      const html = v.replace(/<a href="([^"]*)">/g, (x, h) => `<a ${c.href(h.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'"))}>`);
+      const html = v.replace(/<span class="(tc-([0-9a-f]{6})[^"]*)">/g, (x, k, h) => `<span class="${k}" style="color:#${h}">`).replace(/<a href="([^"]*)">/g, (x, h) => `<a ${c.href(h.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'"))}>`);
       return `<div class="${cls} rt"${edit ? ` data-r="${esc(key)}" data-ph="${esc(ph || '')}"` : ''}>${html}</div>`;
     }
   };
@@ -303,10 +303,11 @@ export function renderFooter(c) {
   return `<footer class="${cls}"${st ? ` style="${st}"` : ''}><div class="in">${f.layout === 'big' ? `<p class="fbig" style="--len:${Math.max(4, big.length)}">${esc(big)}</p>` : ''}${body}${low}${own}</div></footer>`;
 }
 
-export const bodyClass = (doc) => ['ps', 'hv-' + doc.theme.hover, 'b-' + doc.theme.btnStyle, 'bz-' + doc.theme.btnSize, 'hl-' + doc.theme.headingLook, 'cd-' + doc.theme.card, 'is-' + doc.theme.imgShadow, doc.theme.grain ? 'grain' : '', doc.theme.motion !== 'none' ? 'mo mo-' + doc.theme.motion : '', doc.header.layout === 'side' ? 'has-side' : '', doc.theme.frame ? 'framed' : '', doc.theme.protect ? 'prot' : '', worldClass(doc.world)].filter(Boolean).join(' ');
+export const bodyClass = (doc) => ['ps', 'hv-' + doc.theme.hover, 'b-' + doc.theme.btnStyle, 'bz-' + doc.theme.btnSize, 'hl-' + doc.theme.headingLook, 'cd-' + doc.theme.card, 'is-' + doc.theme.imgShadow, doc.theme.grain ? 'grain' : '', doc.theme.motion !== 'none' ? 'mo mo-' + doc.theme.motion : '', doc.header.layout === 'side' ? 'has-side' : '', doc.theme.frame ? 'framed' : '', doc.theme.protect ? 'prot' : '', 'um-' + doc.theme.ulHow, worldClass(doc.world)].filter(Boolean).join(' ');
 const safeCss = (s) => String(s || '').replace(/<\/?(style|script)/gi, '').replace(/<!--/g, '');
 
-const customFonts = (c) => c.doc.fonts.map((f) => { const m = c.media(f.media); return m ? `@font-face{font-family:"c-${f.media}";src:url("${esc(m.src())}");font-display:swap;font-weight:100 900}` : ''; }).join('');
+// One face for each uploaded file. A weight of 0 means the file covers every weight, as a variable font or a lone file does.
+export const customFonts = (c) => c.doc.fonts.map((f) => (f.files || [{ media: f.media, w: 0, i: false }]).map((x) => { const m = c.media(x.media); return m ? `@font-face{font-family:"c-${f.media}";src:url("${esc(m.src())}");font-display:swap;font-weight:${x.w || '100 900'}${x.i ? ';font-style:italic' : ''}}` : ''; }).join('')).join('');
 // Under an announcement bar, a header that sits on the cover image gets a holder, so that it starts below the bar.
 const head = (c) => { const b = renderBar(c), h = renderHeader(c); return b + (b && / (over|flo)\b/.test(/class="([^"]*)"/.exec(h)?.[1] || '') ? `<div class="hw">${h}</div>` : h); };
 // The loading screen: the logo (or the site name) alone on one of the site's colors, drawn first on the page and taken away

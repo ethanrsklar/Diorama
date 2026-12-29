@@ -16,6 +16,7 @@ import { TEMPLATES } from '../shared/templates.js';
 import { Stage } from './stage.js';
 import { Templates, TemplatePreview, start } from './templates.js';
 import { FONTS, fontFaces } from '../shared/fonts.js';
+import { addFiles } from './fontfiles.js';
 import { usesForm } from '../shared/static.js';
 import { uid, allSections } from '../shared/util.js';
 import { copySection } from '../shared/grid.js';
@@ -163,7 +164,7 @@ function Site({ id, tab, sub }) {
   R.media = media;
   const lib = { siteId: id, media, setMedia, storage: store, setUsage: (usage) => setStore((s) => ({ ...s, usage })) };
   const c = { doc, media, siteId: id, pickMedia: (o) => new Promise((res) => setPicker({ ...o, done: (v) => { setPicker(null); res(v); } })), setFocus: (m, url) => setFocus({ m, url }), editImage: (m) => new Promise((res) => setImgEd({ m, done: res })),
-    addFont: async () => { const r = await new Promise((res) => setPicker({ accept: 'font', done: (v) => { setPicker(null); res(v); } })); if (!r) return null; const name = (R.media[r[0]]?.name || 'Font').replace(/\.\w+$/, '').replace(/[-_]+/g, ' '); update((d) => { if (!d.fonts.some((f) => f.media === r[0])) d.fonts.push({ name, media: r[0] }); }); return 'c:' + r[0]; },
+    addFont: async () => { const r = await new Promise((res) => setPicker({ accept: 'font', multi: true, done: (v) => { setPicker(null); res(v); } })); if (!r?.length) return null; let first = ''; update((d) => { first = addFiles(d.fonts, r.map((id) => [id, R.media[id]?.name || 'Font'])); }); return first && 'c:' + first; },
     editAlt: (m) => media[m] && editAlt(id, media[m], (x) => setMedia((y) => ({ ...y, [x.id]: x }))) };
   const published = (x) => { setSite((s) => ({ ...s, ...x })); setConnecting(false); toast('Published. GitHub can take a minute or two to show it.', { href: x.url, hrefText: 'Open site' }); };
   const publishLocal = async () => {

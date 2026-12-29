@@ -7,6 +7,10 @@ import { cleanDoc, makeCtx, renderPage } from '../shared/render.js';
 import { WORLD_FIELDS } from '../shared/world.js';
 import { buildStatic } from '../shared/static.js';
 import { TEMPLATES } from '../shared/templates.js';
+import { MARKS } from '../shared/util.js';
+import { toneHex } from '../shared/theme.js';
+import { customFonts } from '../shared/render.js';
+import { addFiles } from '../web/fontfiles.js';
 
 import { execFileSync } from 'node:child_process';
 test('the scripts that sites load are valid', () => { for (const f of ['immerse.js', 'site.js', 'extras.js', 'preview.js', 'live.js']) execFileSync(process.execPath, ['--check', new URL('../runtime/' + f, import.meta.url).pathname], { stdio: 'pipe' }); });
@@ -31,6 +35,33 @@ test('every choice in the 3D originals has something behind it', () => {
   const v = (t) => SECTIONS[t].variants.map(([k]) => k);
   for (const k of [...v('globe'), 'torch', 'lamps', 'open', ...v('city'), 'sand', 'snow', 'soil', 'theme']) assert.match(js, new RegExp(`[ {]${k}: `), k);
   const h = html(doc([toGrid(newSection('popup', { items: SECTIONS.theatre.fields.find((f) => f.key === 'items').fields[0].options.filter(([k]) => k !== 'picture').map(([back]) => ({ title: back, back, front: back })) }))])); assert.doesNotMatch(h, /undefined|NaN/); assert.equal((h.match(/class="x-spr"/g) || []).length, 10);
+});
+test('words with a drawn mark: drawn in place, plain everywhere else, and nothing else gets through', () => {
+  const d = doc([newSection('text', { heading: 'We are {circle:loud} <b>and</b>\n{wave:x', body: '<p><span class="ul ul-wave evil" onclick="x">a</span><span class="tc-ff00aa ul-nope">b</span><span class="tc-javascript">c</span></p>' })]), h = html(d);
+  assert.match(h, /<span class="ul ul-circle">loud<\/span> &lt;b&gt;/); assert.match(h, /\{wave:x/); assert.match(h, /<span class="ul ul-wave">a<\/span><span class="tc-ff00aa" style="color:#ff00aa">b<\/span>c/); assert.doesNotMatch(h, /evil|onclick|nope/);
+  const k = html(doc([newSection('shards', { items: [{ title: '{box:Boxed}', media: 'demo:arch' }, { title: 'Two', media: 'demo:arch' }] })])); assert.match(k, /<\/span> Boxed<\/button>/);
+  const css = fs.readFileSync(new URL('../runtime/site.js', import.meta.url), 'utf8'); for (const [m] of MARKS) if (m !== 'circle') assert.ok(css.includes(`'${m}'`), m); // The circle is what is left.
+});
+test('colors in elements: palette names, shades, extra colors and hex, and nothing else', () => {
+  const t = cleanDoc({ theme: { accent: '#ff0000', x1: '#00ff00' } }).theme;
+  assert.equal(toneHex(t, 'accent'), '#ff0000'); assert.equal(toneHex(t, 'x1'), '#00ff00'); assert.equal(toneHex(t, 'x2'), '#ff0000'); assert.notEqual(toneHex(t, 'accent-l'), toneHex(t, 'accent-d'));
+  const h = html(cleanDoc({ theme: { x1: '#00ff00' }, pages: [{ id: 'home1', title: 'H', sections: [newSection('deck', { items: [{ title: 'a', tone: '#123456' }, { title: 'b', tone: 'x1' }, { title: 'c', tone: '"><script>' }] })] }] }));
+  assert.match(h, /xd-own" style="--i:0;--cb:#123456;/); assert.match(h, /--cb:#00ff00;/); assert.match(h, /xd-tint" style="--i:2;"/); assert.doesNotMatch(h, /<script>"/);
+});
+test('text formats and uploaded font families reach the stylesheet', () => {
+  const d = cleanDoc({ theme: { fmtH: 'zbi', fmtB: 'b', heading: 'c:abcd1234' }, fonts: [{ name: 'Mine', media: 'abcd1234', files: [{ media: 'abcd1234', w: 400 }, { media: 'bold1234', w: 712, i: 1 }, { media: '"}x' }] }], pages: [{ id: 'home1', title: 'H', sections: [] }] });
+  assert.equal(d.theme.fmtH, 'bi'); assert.deepEqual(d.fonts[0].files, [{ media: 'abcd1234', w: 400, i: false }, { media: 'bold1234', w: 700, i: true }]);
+  const h = customFonts({ doc: d, media: (id) => ({ src: () => '/m/' + id }) }); assert.match(h, /font-weight:400}/); assert.match(h, /font-weight:700;font-style:italic}/);
+  const css = html(d); assert.match(css, /--hw:700/); assert.match(css, /\.ps\{font-weight:700/);
+});
+test('font files sort themselves into families', () => {
+  const f = []; addFiles(f, [['a1a1', 'Brand-Regular.woff2'], ['b1b1', 'Brand-BoldItalic.woff2'], ['c1c1', 'Roman Holiday.otf'], ['a1a1', 'Brand-Regular.woff2']]);
+  assert.deepEqual(f.map((x) => [x.name, x.files.length]), [['Brand', 2], ['Roman Holiday', 1]]); assert.deepEqual(f[0].files[1], { media: 'b1b1', w: 700, i: true });
+});
+test('every scene that takes a picture takes a video, from a file or from YouTube', () => {
+  const V = 'vidtest000000001', media = { [V]: { id: V, kind: 'video', ext: 'mp4', widths: [] } };
+  for (const t of SCENES) { const F = SECTIONS[t].fields, own = F.filter((f) => ['media', 'gallery'].includes(f.type) || (f.type === 'items' && f.fields.some((g) => g.key === 'media' && g.accept === 'visual'))); if (!own.length || ['object', 'listen'].includes(t)) continue;
+    for (const id of [V, 'yt:aqz-KE-bpKQ']) { const v = t === 'globe' ? { variant: 'picture' } : {}, s = newSection(t, { ...v, ...Object.fromEntries(own.map((f) => [f.key, f.type === 'media' ? id : f.type === 'gallery' ? [{ media: id }] : [{ title: 'a', media: id, cut: 'picture' }]])), ...(t === 'words' ? { words: 'a [1] b' } : {}) }); const h = html(doc([toGrid(s)]), { media, siteId: 'x' }); if (id === V) assert.match(h, /<video [^>]*autoplay muted/, t); else assert.match(h, /data-wv="youtube"|i\.ytimg/, t); assert.doesNotMatch(h, /undefined|NaN/, t); } }
 });
 test('hostile text and addresses in scenes stay harmless', () => {
   const bad = '"><img src=x onerror=alert(1)><script>x</script>', link = 'javascript:alert(1)';

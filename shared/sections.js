@@ -3,7 +3,7 @@
 // sites and in the browser for the live preview, so nothing here may touch the DOM.
 import { esc, uid, clamp, safeUrl, embedInfo, embedCode, isHex, webId, webVideo, WEB_ID } from './util.js';
 import { cleanRich } from './sanitize.js';
-import { cleanField } from './theme.js';
+import { cleanField, EXTRAS, toneFill } from './theme.js';
 import { more } from './blocks.js';
 import { scenes } from './immersive.js';
 import { BACKDROP } from './world.js';
@@ -209,13 +209,13 @@ export const SECTIONS = {
     fields: [HEAD, { key: 'text', type: 'rich', label: 'Intro' },
       { key: 'items', type: 'items', label: 'Tiles', max: 24, title: 'title', fields: [{ key: 'title', type: 'text', label: 'Title' }, { key: 'body', type: 'textarea', label: 'Text' }, { key: 'media', type: 'media', label: 'Image or video', accept: 'visual' },
         { key: 'size', type: 'select', label: 'Size', options: opt(['s', 'Small'], ['w', 'Wide'], ['t', 'Tall'], ['l', 'Large'], ['f', 'Full row']), def: 's' },
-        { key: 'tone', type: 'select', label: 'Color', options: opt(['tint', 'Tint'], ['accent', 'Accent'], ['second', 'Second accent'], ['deep', 'Darkest'], ['glow', 'Glow'], ['line', 'Outline']), def: 'tint' }, { key: 'href', type: 'link', label: 'Link' }] },
+        { key: 'tone', type: 'tone', label: 'Color', options: opt(['tint', 'Tint'], ['accent', 'Accent'], ['second', 'Second accent'], ['deep', 'Darkest'], ['glow', 'Glow'], ['line', 'Outline']), def: 'tint' }, { key: 'href', type: 'link', label: 'Link' }] },
       { key: 'gap', type: 'range', label: 'Gap', min: 0, max: 40, step: 2, unit: 'px', def: 14 }],
     preset: { items: [{ title: 'What you do best', body: 'One line about it.', size: 'l', tone: 'glow' }, { title: 'Something else', size: 'w', tone: 'accent' }, { title: 'A fact', tone: 'tint' }, { title: 'Another', tone: 'deep' }] },
     render: (c, s) => `${heading(c, s)}${c.rich(s, 'text', 'intro', '')}<div class="tls" style="--gap:${s.gap}px">${s.items.map((q, i) => {
       const m = c.media(q.media); const vis = m ? (m.kind === 'video' ? clip(c, m) : c.img(m, { sizes: '(max-width:720px) 100vw, 50vw', r: '' })) : '';
       const tag = q.href ? 'a' : 'div';
-      return `<${tag} class="tl z-${q.size} tn-${q.tone}${m ? ' has-i' : ''}"${q.href ? ' ' + c.href(q.href) : ''}>${vis}<span class="tt">${c.text(s, `items.${i}.title`, 'strong', 'h3', 'Title')}${c.text(s, `items.${i}.body`, 'span', 'pre', m ? '' : 'Text')}</span></${tag}>`;
+      const f = toneFill(c.doc.theme, q.tone); return `<${tag} class="tl z-${q.size} tn-${f.k}${m ? ' has-i' : ''}"${f.st ? ` style="${f.st}"` : ''}${q.href ? ' ' + c.href(q.href) : ''}>${vis}<span class="tt">${c.text(s, `items.${i}.title`, 'strong', 'h3', 'Title')}${c.text(s, `items.${i}.body`, 'span', 'pre', m ? '' : 'Text')}</span></${tag}>`;
     }).join('')}</div>`
   },
   marquee: {
@@ -390,7 +390,7 @@ Object.assign(SECTIONS, more({ opt, HEAD, BTN, RATIOS, heading, button, buttons,
 
 const PAD = opt(['none', 'None'], ['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Extra large']);
 export const STYLE_FIELDS = [
-  { key: 'scheme', type: 'scheme', label: 'Color', options: opt(['base', 'Base'], ['tint', 'Tint'], ['inverse', 'Inverse'], ['accent', 'Accent']), def: 'base' },
+  { key: 'scheme', type: 'scheme', label: 'Color', options: opt(['base', 'Base'], ['tint', 'Tint'], ['inverse', 'Inverse'], ['accent', 'Accent'], ['second', 'Second'], ...EXTRAS.map((k, i) => [k, `Extra ${i + 1}`])), def: 'base' },
   { key: 'bg', type: 'color', label: 'Custom background', def: '', clear: true },
   { key: 'image', type: 'media', label: 'Background image or video', accept: 'visual' },
   { key: 'dim', type: 'range', label: 'Darken the image', min: 0, max: 90, step: 5, unit: '%', def: 25, when: (s) => !!s.image },

@@ -52,11 +52,20 @@ The other six are flat, made of paper, light and sound:
 
 There is also a live backdrop that matches the hour where each visitor is, and moves the day along as they scroll.
 
+### Video, backgrounds, color and type
+
+- **Video in every scene.** Anywhere a scene takes a picture it takes an uploaded video or a YouTube or Vimeo link. In the museum, the snow globe and the sand the real player stands inside the scene and takes its light. The darkroom and the lens reel draw the picture themselves, so they show a web video's cover. YouTube and Vimeo play on the published site, and Preview shows their still.
+- **Any background behind any scene.** Pick a backdrop, picture, video or color in the Background tab and the planet, the globe or the city stands in front of it. Backdrops include clouds, open water, light through leaves, folded paper, velvet, a sunburst, spots and out-of-focus lights.
+- **Words that get underlined as visitors scroll.** Select words on the page and press the pen in the toolbar: underlined, wavy, hand drawn, double, dashed, highlighted, circled, boxed or crossed out. **Styles > Animations** sets the color, weight and timing, and whether they draw once, every time, or along with the scroll.
+- **More color.** Up to six extra site colors, a lighter and a darker version of each, and any color you like, in every element, block, section and piece of text. Palette colors keep following the palette.
+- **Your own fonts.** Upload them in **Styles > Fonts**. Regular, bold and italic files join up as one family.
+- **Formats for the whole site.** Bold, italic, underline and capitals for all headings, body text, menu links, links or buttons.
+
 ## The whole site
 
 Under **Styles > Immersive**:
 
-- **Live backdrop.** Mist, liquid color, contour lines, stars, dithered waves, hills, a horizon grid, TV static, ripples or the visitor's own sky, drawn in your palette. Any single section can have one too, in its Background tab.
+- **Live backdrop.** Nineteen to choose from, such as clouds, open water, leaf shadows, velvet, mist, liquid color, contour lines or the visitor's own sky, drawn in your palette. Any single section can have one too, in its Background tab.
 - **Entrance.** A title and a button, giant sound on and off blocks, hold to enter, or press start.
 - **Sound.** Your own track or a built-in ambient tone. It never starts by itself, and carries on from page to page.
 - **Cursor, scrolling and headings.** Six cursors, weighted scrolling, a progress line and five ways for headings to arrive.

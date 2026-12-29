@@ -195,6 +195,7 @@ function boot() {
   // error (a video whose owner blocks embedding, say), it is removed and the still stays.
   var wakes = [];
   function film(w) {
+    if (w.filmed) return; w.filmed = true;
     var yt = w.dataset.wv === 'youtube', home = new URL(w.dataset.src).origin, f = d.createElement('iframe'), shown = false, poll;
     var say = function (m) { if (f.contentWindow) f.contentWindow.postMessage(yt ? JSON.stringify(m) : m, home); };
     var show = function () { if (shown || !f.isConnected) return; shown = true; f.classList.add('on'); };
@@ -226,6 +227,41 @@ function boot() {
   if (!calm && !window.PS_STILL) {
     var films = $$('.wv[data-src]'), fo = 'IntersectionObserver' in window && new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { fo.unobserve(e.target); film(e.target); } }); }, { rootMargin: '200px' });
     films.forEach(function (w) { if (fo) fo.observe(w); else film(w); });
+    addEventListener('ps-film', function (e) { if (fo) fo.observe(e.detail); else film(e.detail); }); // A scene has made a copy.
+  }
+
+  // Words with a drawn mark. Each line of the words gets its own stroke, drawn when it comes into view, along with the
+  // scroll, or every time. The page underneath keeps a plain underline for visitors without scripts.
+  var uls = $$('.ul').filter(function (u) { return !u.closest('[contenteditable],.ps-edit'); });
+  if (uls.length) {
+    var NS = 'http://www.w3.org/2000/svg', how = (/\bum-(\w+)/.exec(body.className) || [])[1] || 'once', rn = function (i, k) { var v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) - 0.5; };
+    var strokes = function (kind, w, h, s) {
+      var f = h, y = h * 0.93, j = function (k) { return rn(s, k); }, i, p = '', l = [];
+      if (kind === 'line') return [['M0 ' + y + 'H' + w, 0.075]];
+      if (kind === 'double') return [['M0 ' + y + 'H' + w, 0.055], ['M' + w + ' ' + (y + f * 0.13) + 'H0', 0.055]];
+      if (kind === 'strike') return [['M' + -f * 0.06 + ' ' + (h * 0.57 + j(1) * f * 0.08) + 'Q' + w * 0.5 + ' ' + (h * 0.5 + j(2) * f * 0.1) + ' ' + (w + f * 0.06) + ' ' + (h * 0.53 + j(3) * f * 0.1), 0.08]];
+      if (kind === 'marker') return [['M' + f * 0.02 + ' ' + (h * 0.62 + j(1) * f * 0.05) + 'Q' + w * 0.5 + ' ' + (h * 0.6 + j(2) * f * 0.08) + ' ' + (w - f * 0.02) + ' ' + (h * 0.6 + j(3) * f * 0.05), 0.62]];
+      if (kind === 'wave') { var n = Math.max(2, Math.round(w / (f * 0.36))), d = w / n; p = 'M0 ' + y; for (i = 0; i < n; i++) p += 'q' + d / 2 + ' ' + (i % 2 ? 1 : -1) * f * 0.16 + ' ' + d + ' 0'; return [[p, 0.07]]; }
+      if (kind === 'dash') { var m = Math.max(2, Math.round(w / (f * 0.34))), e = w / m; for (i = 0; i < m; i++) l.push(['M' + (i * e + e * 0.12) + ' ' + y + 'h' + e * 0.66, 0.075]); return l; }
+      if (kind === 'sketch') return [['M' + -f * 0.04 + ' ' + (y + j(1) * f * 0.08) + 'C' + w * 0.3 + ' ' + (y - f * 0.1 + j(2) * f * 0.1) + ' ' + w * 0.65 + ' ' + (y + f * 0.1 + j(3) * f * 0.1) + ' ' + (w + f * 0.05) + ' ' + (y - f * 0.03 + j(4) * f * 0.08), 0.075], ['M' + w * 0.96 + ' ' + (y + f * 0.09) + 'Q' + w * 0.5 + ' ' + (y + f * 0.05 + j(5) * f * 0.1) + ' ' + w * 0.12 + ' ' + (y + f * 0.14 + j(6) * f * 0.06), 0.055]];
+      if (kind === 'box') return [['M' + -f * 0.12 + ' ' + (h * 0.02 + j(1) * f * 0.04) + 'L' + (w + f * 0.12) + ' ' + (j(2) * f * 0.05) + 'L' + (w + f * 0.13) + ' ' + (h * 1.02 + j(3) * f * 0.04) + 'L' + -f * 0.13 + ' ' + (h * 1.03 + j(4) * f * 0.05) + 'L' + -f * 0.11 + ' ' + -h * 0.03, 0.065]];
+      // A loop that overshoots where it began, as a pen does.
+      var cx = w / 2, cy = h * 0.53, rx = w / 2 + f * 0.24, ry = h * 0.6; for (i = 0; i <= 26; i++) { var a = -2.2 + i / 26 * 6.9, g = 1 + (i / 26) * 0.07 + rn(s, i) * 0.015; p += (i ? 'L' : 'M') + (cx + Math.cos(a) * rx * g).toFixed(1) + ' ' + (cy + Math.sin(a) * ry * g).toFixed(1); } return [[p, 0.06]];
+    };
+    var lines = function (u) {
+      var out = []; Array.prototype.forEach.call(u.getClientRects(), function (r) { if (r.width < 1) return; var q = out[out.length - 1]; if (q && Math.abs((q.t + q.b) / 2 - (r.top + r.bottom) / 2) < (q.b - q.t) * 0.5) { q.l = Math.min(q.l, r.left); q.r = Math.max(q.r, r.right); q.t = Math.min(q.t, r.top); q.b = Math.max(q.b, r.bottom); } else out.push({ l: r.left, r: r.right, t: r.top, b: r.bottom }); }); return out;
+    };
+    var draw = function (u, n) {
+      var old = u.querySelector('.ulv'); if (old) old.remove(); var L = lines(u); if (!L.length) return; var kind = (/\bul-(\w+)/.exec(u.className) || [])[1], fs = parseFloat(getComputedStyle(u).fontSize), v = d.createElementNS(NS, 'svg'); v.setAttribute('class', 'ulv'); v.setAttribute('width', 10); v.setAttribute('height', 10); v.setAttribute('aria-hidden', 'true'); u.appendChild(v);
+      var o = v.getBoundingClientRect(), z = o.width / 10 || 1, all = [], long = 0;
+      L.forEach(function (r, i) { var h = fs * 1.02, w = (r.r - r.l) / z, x = (r.l - o.left) / z, y = ((r.t + r.b) / 2 - o.top) / z - h / 2; strokes(kind, w, h, n * 7 + i).forEach(function (q) { var p = d.createElementNS(NS, 'path'); p.setAttribute('d', q[0]); p.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')'); p.style.strokeWidth = 'calc(' + (q[1] * fs).toFixed(2) + 'px*' + (kind === 'marker' ? 1 : 'var(--ulw,1)') + ')'; v.appendChild(p); var len = p.getTotalLength() + 1; all.push([p, long, len]); long += len; }); });
+      all.forEach(function (q) { q[0].style.strokeDasharray = q[2] + ' ' + (q[2] + 60); q[0].style.setProperty('--ln', q[2] + 1); q[0].style.setProperty('--at', (q[1] / long).toFixed(3)); q[0].style.setProperty('--for', Math.max(0.12, q[2] / long).toFixed(3)); }); u.ulp = all; u.ull = long; u.classList.add('uld');
+    };
+    var again = null, redo = function () { uls.forEach(draw); if (again) again(); }, tw, seen2 = function (u) { if (d.documentElement.classList.contains('x-gated')) return false; var r = u.getBoundingClientRect(); return r.width && r.top < innerHeight * 0.88 && r.bottom > 0 && r.left < innerWidth && r.right > 0 && (!u.checkVisibility || u.checkVisibility({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true })); };
+    redo(); if (d.fonts && d.fonts.ready) d.fonts.ready.then(redo); addEventListener('load', redo); addEventListener('resize', function () { clearTimeout(tw); tw = setTimeout(redo, 160); });
+    if (calm) uls.forEach(function (u) { u.classList.add('ulgo', 'ulstill'); });
+    else if (how === 'scroll') { var tick = function () { uls.forEach(function (u) { if (!u.ulp) return; var r = u.getBoundingClientRect(), k = Math.max(0, Math.min(1, (innerHeight * 0.92 - r.top) / (innerHeight * 0.42))); u.classList.toggle('ulgo', k > 0); u.ulp.forEach(function (q) { q[0].style.strokeDashoffset = q[2] - Math.max(0, Math.min(1, (k * u.ull - q[1]) / q[2])) * q[2] + (k <= 0 ? 1 : 0); }); }); }, wait2 = false; addEventListener('scroll', function () { if (!wait2) { wait2 = true; requestAnimationFrame(function () { wait2 = false; tick(); }); } }, { passive: true }); again = tick; tick(); }
+    else setInterval(function () { uls.forEach(function (u) { var on = seen2(u); if (on) u.classList.add('ulgo'); else if (how === 'again') { var r = u.getBoundingClientRect(); if (r.bottom < -40 || r.top > innerHeight + 40) u.classList.remove('ulgo'); } }); }, 140);
   }
 
   // slideshow

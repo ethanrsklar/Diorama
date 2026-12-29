@@ -2,6 +2,7 @@
 // Each one renders ordinary HTML that reads well by itself. runtime/immerse.js and immerse.css turn it into the scene,
 // so search engines, screen readers and visitors who ask for less motion get the content without the movement.
 import { esc, clamp } from './util.js';
+import { toneFill } from './theme.js';
 import { originals } from './originals.js';
 import { originals3d } from './originals3d.js';
 
@@ -9,6 +10,8 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
   const FULL = { width: 'full', padTop: 'none', padBottom: 'none' };
   const len = (def, label = 'Length') => ({ key: 'len', type: 'range', label, hint: 'How many screens of scrolling it takes', min: 1, max: 12, step: 0.5, unit: ' screens', def });
   const vis = (c, m, sizes = '100vw', eager) => (m ? (m.kind === 'video' ? clip(c, m) : c.img(m, { sizes, r: '', eager })) : '');
+  // For scenes that draw the picture themselves. They can draw an uploaded video, but only the cover of a YouTube one.
+  const cover = (c, m, sizes, eager) => (m?.web ? (m.poster ? `<img src="${m.poster}" alt="">` : '') : vis(c, m, sizes, eager));
   const title = (c, s, cls, ph = 'Heading') => c.text(s, 'heading', c.first ? 'h1' : 'h2', cls, ph);
   // trk: the scene stays put for `len` screens while the page scrolls past it.
   const scn = (c, type, inner, { screens = 0, still = 0.35, cls = '', data = '' } = {}) => `<div class="x-scn x-${type}${screens ? ' x-trk' : ''}${cls ? ' ' + cls : ''}" data-scene="${type}" data-still="${still}"${data}${screens ? ` style="--len:${screens}"` : ''}><div class="x-stg">${inner}</div>${c.edit && screens ? '<span class="wvt">Plays as visitors scroll. Press Preview to try it.</span>' : ''}</div>`;
@@ -17,8 +20,8 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
   const BUTTONS = { key: 'buttons', type: 'items', label: 'Buttons', max: 3, title: 'btn', fields: BTN };
   const G = 'Scenes';
   return {
-    ...originals3d({ HEAD, BTN, opt, buttons, empty, scn, vis, title, linked, FULL, BUTTONS, len }),
-    ...originals({ HEAD, BTN, opt, buttons, empty, scn, vis, title, linked, FULL, BUTTONS, len }),
+    ...originals3d({ HEAD, BTN, opt, buttons, empty, scn, vis, cover, title, linked, FULL, BUTTONS, len }),
+    ...originals({ HEAD, BTN, opt, buttons, empty, scn, vis, cover, title, linked, FULL, BUTTONS, len }),
     object: {
       scene: true, label: '3D object', group: G, hint: 'A glass, chrome or clay object floating over giant words. It bends what is behind it and follows the pointer.', style: FULL,
       variants: opt(['over', 'Over giant words'], ['side', 'Beside the words'], ['low', 'Words along the bottom']),
@@ -56,7 +59,7 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
     words: {
       scene: true, label: 'Words that light up', group: G, hint: 'A statement that fills in word by word, with small pictures set into the line', style: { width: 'full', padTop: 'none', padBottom: 'none', align: 'left' },
       variants: opt(['light', 'Light up'], ['focus', 'Come into focus'], ['rise', 'Rise into place'], ['zoom', 'One big line that flies past']),
-      fields: [{ key: 'words', type: 'textarea', label: 'Statement', max: 900, hint: 'Write [1] or [2] to set a picture from the list below into the line' }, pics('Pictures in the line', 9), len(2.5), { key: 'size', type: 'select', label: 'Size', options: opt(['m', 'Medium'], ['l', 'Large'], ['xl', 'Huge']), def: 'l' }],
+      fields: [{ key: 'words', type: 'textarea', label: 'Statement', max: 900, hint: 'Write [1] or [2] to set a picture from the list below into the line' }, pics('Pictures and videos in the line', 9), len(2.5), { key: 'size', type: 'select', label: 'Size', options: opt(['m', 'Medium'], ['l', 'Large'], ['xl', 'Huge']), def: 'l' }],
       preset: { words: 'We make things people stop scrolling for, then go back and look at twice.' },
       render(c, s) {
         const t = s.words.trim(); if (!t) return empty(c, 'Write a statement in the panel'); let n = 0;
@@ -66,9 +69,9 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
       }
     },
     flight: {
-      scene: true, label: 'Fly-through', group: G, hint: 'Pictures hang in space and rush past as visitors scroll', style: FULL,
+      scene: true, label: 'Fly-through', group: G, hint: 'Pictures and videos hang in space and rush past as visitors scroll', style: FULL,
       variants: opt(['tunnel', 'Tunnel'], ['helix', 'Spiral'], ['wall', 'Wall of pictures']),
-      fields: [HEAD, { key: 'text', type: 'rich', label: 'Text' }, pics('Pictures', 40), { key: 'end', type: 'text', label: 'Words at the end' }, BUTTONS, len(5), { key: 'spread', type: 'range', label: 'Spread', min: 40, max: 160, step: 5, unit: '%', def: 100 }],
+      fields: [HEAD, { key: 'text', type: 'rich', label: 'Text' }, pics('Pictures and videos', 40), { key: 'end', type: 'text', label: 'Words at the end' }, BUTTONS, len(5), { key: 'spread', type: 'range', label: 'Spread', min: 40, max: 160, step: 5, unit: '%', def: 100 }],
       preset: { heading: 'Selected work' },
       render(c, s) {
         if (!s.images.length) return (c.edit ? title(c, s, 'h2') : '') + empty(c, 'Choose pictures in the panel');
@@ -95,7 +98,7 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
       preset: { items: [{ title: 'First project', meta: 'Client, year' }, { title: 'Second project', meta: 'Client, year' }, { title: 'Third project', meta: 'Client, year' }] },
       render(c, s) {
         const n = s.items.length; if (!n) return empty(c, 'Add a project in the panel');
-        const cards = s.items.map((q, i) => { const m = c.media(q.media); return linked(c, q.href, 'x-card', `<span class="x-pic">${vis(c, m, '60vw', i < 3) || (c.edit ? '<span class="ph"><span>Add a picture</span></span>' : '')}</span><span class="x-lab">${c.text(s, `items.${i}.title`, 'strong', 'h3', 'Title')}${c.text(s, `items.${i}.meta`, 'span', 'meta', '')}</span>`).replace('class="x-card"', `class="x-card" style="--i:${i}" data-i="${i}"`); }).join('');
+        const cards = s.items.map((q, i) => { const m = c.media(q.media); return linked(c, q.href, 'x-card', `<span class="x-pic">${(s.variant === 'lens' ? cover(c, m, '60vw', i < 3) : vis(c, m, '60vw', i < 3)) || (c.edit ? '<span class="ph"><span>Add a picture</span></span>' : '')}</span><span class="x-lab">${c.text(s, `items.${i}.title`, 'strong', 'h3', 'Title')}${c.text(s, `items.${i}.meta`, 'span', 'meta', '')}</span>`).replace('class="x-card"', `class="x-card" style="--i:${i}" data-i="${i}"`); }).join('');
         const ghost = s.ghost ? `<div class="x-ghost h1" aria-hidden="true">${s.items.map((q) => `<span>${esc(q.title)}</span>`).join('')}</div>` : '';
         const idx = s.index ? `<nav class="x-idx" aria-label="Projects">${s.items.map((q, i) => `<button type="button" data-to="${i}"><span>${String(i + 1).padStart(2, '0')}</span> ${esc(q.title || 'Untitled')}</button>`).join('')}</nav>` : '';
         const says = s.items.some((q) => q.body) ? `<div class="x-says">${s.items.map((q, i) => `<p data-i="${i}">${esc(q.body)}</p>`).join('')}</div>` : '';
@@ -105,20 +108,20 @@ export const scenes = ({ opt, HEAD, BTN, RATIOS, button, buttons, empty, clip })
     deck: {
       scene: true, label: 'Stacked cards', group: G, hint: 'Cards that land on top of each other, the ones below tilting back', style: { width: 'full', padTop: 'm', padBottom: 'm' },
       variants: opt(['tilt', 'Tilted back'], ['toss', 'Tossed on a table'], ['flat', 'Neat stack']),
-      fields: [HEAD, { key: 'text', type: 'rich', label: 'Intro' }, { key: 'items', type: 'items', label: 'Cards', max: 12, title: 'title', fields: [{ key: 'title', type: 'text', label: 'Title' }, { key: 'body', type: 'textarea', label: 'Text' }, { key: 'media', type: 'media', label: 'Picture or video', accept: 'visual' }, { key: 'tone', type: 'select', label: 'Color', options: opt(['tint', 'Tint'], ['accent', 'Accent'], ['second', 'Second accent'], ['ink', 'Text color'], ['paper', 'Background']), def: 'tint' }, ...BTN] }],
+      fields: [HEAD, { key: 'text', type: 'rich', label: 'Intro' }, { key: 'items', type: 'items', label: 'Cards', max: 12, title: 'title', fields: [{ key: 'title', type: 'text', label: 'Title' }, { key: 'body', type: 'textarea', label: 'Text' }, { key: 'media', type: 'media', label: 'Picture or video', accept: 'visual' }, { key: 'tone', type: 'tone', label: 'Color', options: opt(['tint', 'Tint'], ['accent', 'Accent'], ['second', 'Second accent'], ['ink', 'Text color'], ['paper', 'Background']), def: 'tint' }, ...BTN] }],
       preset: { items: [{ title: 'Think', body: 'What it is for and who will see it.', tone: 'accent' }, { title: 'Make', body: 'Sketches, then the real thing.', tone: 'second' }, { title: 'Show', body: 'Out in the world, on time.', tone: 'ink' }] },
-      render: (c, s) => scn(c, 'deck', `${title(c, s, 'h2 x-top', '')}${c.rich(s, 'text', 'intro', '')}<div class="x-cards" style="--n:${s.items.length}">${s.items.map((q, i) => { const m = c.media(q.media); return `<article class="x-dc xd-${q.tone}${m ? ' has-m' : ''}" style="--i:${i}"><div class="x-dci"><div class="x-dct"><span class="x-num" aria-hidden="true">${i + 1}</span>${c.text(s, `items.${i}.title`, 'h3', 'h2', 'Title')}${c.text(s, `items.${i}.body`, 'p', 'pre', 'Text')}${q.btn ? `<div class="btns">${button(c, q)}</div>` : ''}</div>${m ? `<div class="x-dcm">${vis(c, m, '50vw')}</div>` : ''}</div></article>`; }).join('')}</div>`, { cls: 'xk-' + s.variant })
+      render: (c, s) => scn(c, 'deck', `${title(c, s, 'h2 x-top', '')}${c.rich(s, 'text', 'intro', '')}<div class="x-cards" style="--n:${s.items.length}">${s.items.map((q, i) => { const m = c.media(q.media); const f = toneFill(c.doc.theme, q.tone); return `<article class="x-dc xd-${f.k}${m ? ' has-m' : ''}" style="--i:${i};${f.st}"><div class="x-dci"><div class="x-dct"><span class="x-num" aria-hidden="true">${i + 1}</span>${c.text(s, `items.${i}.title`, 'h3', 'h2', 'Title')}${c.text(s, `items.${i}.body`, 'p', 'pre', 'Text')}${q.btn ? `<div class="btns">${button(c, q)}</div>` : ''}</div>${m ? `<div class="x-dcm">${vis(c, m, '50vw')}</div>` : ''}</div></article>`; }).join('')}</div>`, { cls: 'xk-' + s.variant })
     },
     sideways: {
       scene: true, label: 'Sideways scroll', group: G, hint: 'Scrolling down moves the page across through a row of panels', style: FULL,
-      fields: [HEAD, { key: 'items', type: 'items', label: 'Panels', max: 20, title: 'title', fields: [{ key: 'title', type: 'text', label: 'Title' }, { key: 'body', type: 'textarea', label: 'Text' }, { key: 'media', type: 'media', label: 'Picture or video', accept: 'visual' }, { key: 'size', type: 'select', label: 'Width', options: opt(['s', 'Narrow'], ['m', 'Medium'], ['l', 'Wide'], ['full', 'Whole screen']), def: 'm' }, { key: 'tone', type: 'select', label: 'Color', options: opt(['none', 'None'], ['tint', 'Tint'], ['accent', 'Accent'], ['second', 'Second accent'], ['ink', 'Text color']), def: 'none' }, { key: 'href', type: 'link', label: 'Link' }] },
+      fields: [HEAD, { key: 'items', type: 'items', label: 'Panels', max: 20, title: 'title', fields: [{ key: 'title', type: 'text', label: 'Title' }, { key: 'body', type: 'textarea', label: 'Text' }, { key: 'media', type: 'media', label: 'Picture or video', accept: 'visual' }, { key: 'size', type: 'select', label: 'Width', options: opt(['s', 'Narrow'], ['m', 'Medium'], ['l', 'Wide'], ['full', 'Whole screen']), def: 'm' }, { key: 'tone', type: 'tone', label: 'Color', options: opt(['none', 'None'], ['tint', 'Tint'], ['accent', 'Accent'], ['second', 'Second accent'], ['ink', 'Text color']), def: 'none' }, { key: 'href', type: 'link', label: 'Link' }] },
         { key: 'gap', type: 'range', label: 'Gap', min: 0, max: 120, step: 4, unit: 'px', def: 24 }, { key: 'drift', type: 'toggle', label: 'Pictures drift inside their frames', def: true }],
       preset: { heading: 'The long\nway round', items: [{ title: 'One', size: 'm', tone: 'accent' }, { title: 'Two', size: 'l', tone: 'tint' }, { title: 'Three', size: 's', tone: 'second' }] },
-      render: (c, s) => scn(c, 'sideways', `<div class="x-row" style="--gap:${s.gap}px">${s.heading || c.edit ? `<div class="x-pan xz-m x-first">${title(c, s, 'h1 sz-xl', 'Heading')}</div>` : ''}${s.items.map((q, i) => { const m = c.media(q.media); return linked(c, q.href, `x-pan xz-${q.size} xd-${q.tone}${m ? ' has-m' : ''}`, `${m ? `<span class="x-pm">${vis(c, m, '70vw')}</span>` : ''}<span class="x-pt">${c.text(s, `items.${i}.title`, 'strong', 'h2', 'Title')}${c.text(s, `items.${i}.body`, 'span', 'pre', '')}</span>`); }).join('')}</div>`, { screens: Math.max(1.5, s.items.length * 0.7), still: 0, data: s.drift ? ' data-drift' : '' })
+      render: (c, s) => scn(c, 'sideways', `<div class="x-row" style="--gap:${s.gap}px">${s.heading || c.edit ? `<div class="x-pan xz-m x-first">${title(c, s, 'h1 sz-xl', 'Heading')}</div>` : ''}${s.items.map((q, i) => { const m = c.media(q.media); const f = toneFill(c.doc.theme, q.tone); return linked(c, q.href, `x-pan xz-${q.size} xd-${f.k}${m ? ' has-m' : ''}`, `${m ? `<span class="x-pm">${vis(c, m, '70vw')}</span>` : ''}<span class="x-pt">${c.text(s, `items.${i}.title`, 'strong', 'h2', 'Title')}${c.text(s, `items.${i}.body`, 'span', 'pre', '')}</span>`).replace('class="x-pan', `style="${f.st}" class="x-pan`); }).join('')}</div>`, { screens: Math.max(1.5, s.items.length * 0.7), still: 0, data: s.drift ? ' data-drift' : '' })
     },
     orbit: {
-      scene: true, label: 'Orbit', group: G, hint: 'Pictures circle a heading, passing in front of it and behind it', style: FULL,
-      fields: [HEAD, { key: 'text', type: 'rich', label: 'Text' }, BUTTONS, pics('Pictures', 18), { key: 'osize', type: 'range', label: 'Picture size', min: 5, max: 40, step: 1, unit: '%', def: 15 }, { key: 'tip', type: 'range', label: 'Tilt', min: -40, max: 40, step: 1, unit: '°', def: 14 }, { key: 'speed', type: 'range', label: 'Seconds for one turn', min: 8, max: 120, step: 2, def: 40 }, { key: 'cut', type: 'select', label: 'Picture shape', options: opt(['rect', 'As it is'], ['square', 'Rounded square'], ['circle', 'Circle']), def: 'square' }, { key: 'line', type: 'toggle', label: 'Draw the orbit line', def: true }, { key: 'height', type: 'range', label: 'Height', min: 50, max: 100, step: 5, unit: '% of screen', def: 100 }],
+      scene: true, label: 'Orbit', group: G, hint: 'Pictures and videos circle a heading, passing in front of it and behind it', style: FULL,
+      fields: [HEAD, { key: 'text', type: 'rich', label: 'Text' }, BUTTONS, pics('Pictures and videos', 18), { key: 'osize', type: 'range', label: 'Picture size', min: 5, max: 40, step: 1, unit: '%', def: 15 }, { key: 'tip', type: 'range', label: 'Tilt', min: -40, max: 40, step: 1, unit: '°', def: 14 }, { key: 'speed', type: 'range', label: 'Seconds for one turn', min: 8, max: 120, step: 2, def: 40 }, { key: 'cut', type: 'select', label: 'Picture shape', options: opt(['rect', 'As it is'], ['square', 'Rounded square'], ['circle', 'Circle']), def: 'square' }, { key: 'line', type: 'toggle', label: 'Draw the orbit line', def: true }, { key: 'height', type: 'range', label: 'Height', min: 50, max: 100, step: 5, unit: '% of screen', def: 100 }],
       preset: { heading: 'Everything\naround one idea' },
       render: (c, s) => scn(c, 'orbit', `<div class="x-mid">${title(c, s, 'h1 sz-xl')}${c.rich(s, 'text', 'lead', '')}${buttons(c, s.buttons)}</div>${s.line ? '<i class="x-ol" aria-hidden="true"></i>' : ''}<div class="x-sky">${s.images.map((x, i) => { const m = c.media(x.media); return m ? linked(c, x.href, 'x-op', vis(c, m, '30vw', i < 6)).replace('class="x-op"', `class="x-op" style="--i:${i};--ar:${s.cut === 'rect' && m.w && m.h ? (m.w / m.h).toFixed(3) : 1}"`) : ''; }).join('') || (c.edit ? empty(c, 'Choose pictures in the panel') : '')}</div>`, { cls: 'xc-' + s.cut, data: ` data-tip="${s.tip}" data-speed="${s.speed}"` }).replace('class="x-stg"', `class="x-stg" style="--h:${s.height};--os:${s.osize};--tip:${s.tip}deg"`)
     },

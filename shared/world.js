@@ -3,7 +3,7 @@
 import { esc, isHex } from './util.js';
 
 const o = (...a) => a, tab = (t, l) => l.map((f) => ({ ...f, tab: t }));
-export const LIVE = o(['none', 'None'], ['mist', 'Mist'], ['liquid', 'Liquid color'], ['contour', 'Contour lines'], ['stars', 'Star field'], ['dither', 'Dithered waves'], ['hills', 'Rolling hills'], ['floor', 'Horizon grid'], ['static', 'TV static'], ['ripple', 'Ripples'], ['daylight', 'The sky where the visitor is']);
+export const LIVE = o(['none', 'None'], ['mist', 'Mist'], ['liquid', 'Liquid color'], ['contour', 'Contour lines'], ['stars', 'Star field'], ['dither', 'Dithered waves'], ['hills', 'Rolling hills'], ['floor', 'Horizon grid'], ['static', 'TV static'], ['ripple', 'Ripples'], ['daylight', 'The sky where the visitor is'], ['gradient', 'Soft gradient'], ['clouds', 'Daytime clouds'], ['sea', 'Open water'], ['leaves', 'Light through leaves'], ['paper', 'Folded paper'], ['velvet', 'Velvet curtain'], ['rays', 'Turning sunburst'], ['spots', 'Spots'], ['bokeh', 'Out-of-focus lights']);
 export const BACKDROP = [
   { key: 'live', type: 'select', label: 'Live backdrop', hint: 'Drawn in your palette. It moves with the pointer and the scroll.', options: LIVE, def: 'none' },
   { key: 'liveK', type: 'range', label: 'Strength', min: 10, max: 100, step: 5, unit: '%', def: 70, when: (s) => s.live !== 'none' },

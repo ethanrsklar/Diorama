@@ -18,15 +18,19 @@
   // The text toolbar. Rich text gets styles, emphasis, alignment, color, lists and links. A heading or quote block gets its size and alignment.
   var svg = function (p, f) { return '<svg width="16" height="16" viewBox="0 0 24 24" fill="' + (f ? 'currentColor' : 'none') + '" stroke="' + (f ? 'none' : 'currentColor') + '" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="' + p + '"/></svg>'; };
   var AL = { L: 'M4 6h16M4 10h10M4 14h16M4 18h10', C: 'M4 6h16M7 10h10M4 14h16M7 18h10', R: 'M4 6h16M10 10h10M4 14h16M10 18h10', J: 'M4 6h16M4 10h16M4 14h16M4 18h16' };
-  var TC = [['', 'Default'], ['accent', 'Accent'], ['accent2', 'Second accent'], ['muted', 'Muted'], ['dark', 'Darkest'], ['light', 'Lightest']];
+  var TC = [['', 'Default'], ['accent', 'Accent'], ['accent-l', 'Lighter accent'], ['accent-d', 'Darker accent'], ['accent2', 'Second accent'], ['accent2-l', 'Lighter second accent'], ['accent2-d', 'Darker second accent'], ['muted', 'Muted'], ['dark', 'Darkest'], ['light', 'Lightest'], ['x1', 'Extra color 1'], ['x2', 'Extra color 2'], ['x3', 'Extra color 3'], ['x4', 'Extra color 4'], ['x5', 'Extra color 5'], ['x6', 'Extra color 6']];
+  var TV = { accent: 'var(--accent)', 'accent-l': 'color-mix(in srgb,var(--a1) 55%,#fff)', 'accent-d': 'color-mix(in srgb,var(--a1) 62%,#000)', accent2: 'var(--a2)', 'accent2-l': 'color-mix(in srgb,var(--a2) 55%,#fff)', 'accent2-d': 'color-mix(in srgb,var(--a2) 62%,#000)', muted: 'var(--muted)', dark: 'var(--deep)', light: 'var(--lite)' };
+  // Marks that draw themselves on the published site: a stroke under, around or through the chosen words.
+  var UL = [['line', 'Underline'], ['wave', 'Wavy'], ['sketch', 'Hand drawn'], ['double', 'Double'], ['dash', 'Dashed'], ['marker', 'Highlighter'], ['circle', 'Circled'], ['box', 'Boxed'], ['strike', 'Crossed out']];
+  var pen = function () { return '<span class="ps-col ps-pen">' + tb('pen', 'Animated underline, circle or highlight', svg('M4 20h16M7 14l8-9 3 3-8 8-4 1z')) + '<span class="ps-pal ps-ul"><b>Draws on scroll</b>' + UL.map(function (u) { return '<button type="button" data-ul="' + u[0] + '"><span class="ul ul-' + u[0] + '">' + u[1] + '</span></button>'; }).join('') + '<button type="button" data-ul="">Remove</button></span></span>'; };
   var tb = function (c, label, inner, cls) { return '<button type="button" data-c="' + c + '" title="' + label + '" aria-label="' + label + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + inner + '</button>'; };
   fmt.innerHTML = '<div class="ps-rich"><select data-c="block" aria-label="Text style" title="Text style"><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="h4">Heading 4</option><option value="p1">Paragraph 1</option><option value="p">Paragraph 2</option><option value="p3">Paragraph 3</option><option value="blockquote">Quote</option><option value="code">Monospace</option></select><i></i>' +
     tb('bold', 'Bold', '<b>B</b>') + tb('italic', 'Italic', '<i>I</i>') + tb('underline', 'Underline', '<u>U</u>') + tb('strikeThrough', 'Strikethrough', '<s>S</s>') + '<i></i>' +
     tb('justifyLeft', 'Align left', svg(AL.L)) + tb('justifyCenter', 'Align center', svg(AL.C)) + tb('justifyRight', 'Align right', svg(AL.R)) + tb('justifyFull', 'Justify', svg(AL.J)) + '<i></i>' +
-    '<span class="ps-col">' + tb('color', 'Text color', '<span class="ps-sw"></span>A') + '<span class="ps-pal">' + TC.map(function (t) { return '<button type="button" data-tc="' + t[0] + '" title="' + t[1] + '" aria-label="' + t[1] + '" class="tcb' + (t[0] ? ' tc-' + t[0] : '') + '">' + (t[0] ? '' : '&times;') + '</button>'; }).join('') + '</span></span>' + tb('mark', 'Highlight', svg('M5 19h14M8 15l7-9 3 3-7 9H8z')) +
+    '<span class="ps-col">' + tb('color', 'Text color', '<span class="ps-sw"></span>A') + '<span class="ps-pal">' + TC.map(function (t) { return '<button type="button" data-tc="' + t[0] + '" title="' + t[1] + '" aria-label="' + t[1] + '" class="tcb' + (t[0] ? ' set' : '') + '"' + (t[0] ? ' style="background:' + (TV[t[0]] || 'var(--' + t[0] + ')') + '"' : '') + '>' + (t[0] ? '' : '&times;') + '</button>'; }).join('') + '<label class="ps-any" title="Any color"><input type="color" aria-label="Any color" value="#ff5500"></label></span></span>' + pen() + tb('mark', 'Highlight', svg('M5 19h14M8 15l7-9 3 3-7 9H8z')) +
     tb('insertUnorderedList', 'Bulleted list', svg('M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01')) + tb('insertOrderedList', 'Numbered list', svg('M10 6h10M10 12h10M10 18h10M4 5l1-1v4M4 11h2l-2 3h2M4 17h2l-1 1 1 1H4')) + '<i></i>' +
     tb('link', 'Link', svg('M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1')) + tb('clear', 'Clear formatting', svg('M6 6h12M12 6l-3 12M5 19L19 5')) + '<i></i>' + tb('v-top', 'Align to top', svg('M5 4h14M12 8v12M8 12l4-4 4 4')) + tb('v-mid', 'Align to middle', svg('M5 12h14M12 3v6M9 6l3 3 3-3M12 21v-6M9 18l3-3 3 3')) + tb('v-end', 'Align to bottom', svg('M5 20h14M12 4v12M8 12l4 4 4-4')) + '</div>' +
-    '<div class="ps-plain"><select data-c="size" aria-label="Size" title="Size"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option><option value="xl">Huge</option><option value="xxl">Giant</option></select><i></i>' +
+    '<div class="ps-plain">' + pen() + '<i></i><select data-c="size" aria-label="Size" title="Size"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option><option value="xl">Huge</option><option value="xxl">Giant</option></select><i></i>' +
     tb('a-left', 'Align left', svg(AL.L)) + tb('a-center', 'Align center', svg(AL.C)) + tb('a-right', 'Align right', svg(AL.R)) + '<i></i>' + tb('v-top', 'Align to top', svg('M5 4h14M12 8v12M8 12l4-4 4 4')) + tb('v-mid', 'Align to middle', svg('M5 12h14M12 3v6M9 6l3 3 3-3M12 21v-6M9 18l3-3 3 3')) + tb('v-end', 'Align to bottom', svg('M5 20h14M12 4v12M8 12l4 4 4-4')) + '</div>';
   d.body.append(o, os, fmt);
 
@@ -316,10 +320,25 @@
   d.addEventListener('focusin', function (e) { var n = e.target.closest('[contenteditable]'); if (n) { typed = false; editing = n; frame(); try { d.execCommand('defaultParagraphSeparator', false, 'p'); } catch (x) {} } });
   d.addEventListener('focusout', function (e) { if (editing && e.target === editing) { if (fmt.contains(e.relatedTarget)) return; var fgrid = editing.closest('.fg'), n = editing; editing = null; if (n.classList.contains('ps-tx')) n.removeAttribute('contenteditable'); fmt.style.display = 'none'; post({ type: 'done' }); if (typed && !drag) settle(fgrid); frame(); } });
   d.addEventListener('dblclick', function (e) { if (opts.thumb || opts.browse || editing) return; var t = e.target.closest('.ps-tx'); if (t) type(t, e.clientX, e.clientY); });
+  // A plain text field keeps a mark as {wave:like this}.
+  function words(n) {
+    if (!n.querySelector('.ul')) return n.innerText; var out = '';
+    (function walk(p) { Array.prototype.forEach.call(p.childNodes, function (k) { if (k.nodeType === 3) out += k.data.replace(/\n/g, ' '); else if (k.nodeName === 'BR') out += '\n'; else if (k.nodeType === 1) { var m = /\bul-(\w+)/.exec(k.className); if (/^(DIV|P)$/.test(k.nodeName) && out && !/\n$/.test(out)) out += '\n'; if (m && k.textContent.trim()) out += '{' + m[1] + ':' + k.textContent.replace(/[{}\n]/g, '') + '}'; else walk(k); } }); })(n);
+    return out;
+  }
+  // Marks the chosen words, a stretch of text at a time, so bold and links inside them survive.
+  function mark(kind) {
+    var s = getSelection(), n = editing; if (!s.rangeCount || !n) return; var r = s.getRangeAt(0), at = r.commonAncestorContainer, el = at.nodeType === 1 ? at : at.parentNode, on = el.closest('.ul');
+    if (on && n.contains(on)) { if (kind) on.className = 'ul ul-' + kind; else on.replaceWith.apply(on, Array.prototype.slice.call(on.childNodes)); return; }
+    n.querySelectorAll('.ul').forEach(function (u) { if (r.intersectsNode(u)) { if (kind) u.className = 'ul ul-' + kind; else u.replaceWith.apply(u, Array.prototype.slice.call(u.childNodes)); } });
+    if (!kind || s.isCollapsed) return; var tw = d.createTreeWalker(n, 4), l = [], t; while ((t = tw.nextNode())) if (r.intersectsNode(t) && t.data.trim() && !t.parentNode.closest('.ul')) l.push(t);
+    var a = r.startContainer, ao = r.startOffset, b = r.endContainer, bo = r.endOffset;
+    l.forEach(function (x) { var i = x === a ? ao : 0, j = x === b ? bo : x.data.length; while (i < j && /\s/.test(x.data[i])) i++; while (j > i && /\s/.test(x.data[j - 1])) j--; if (j <= i) return; var q = d.createRange(), sp = d.createElement('span'); q.setStart(x, i); q.setEnd(x, j); sp.className = 'ul ul-' + kind; q.surroundContents(sp); });
+  }
   function send() {
     var s = editing.closest('[data-n],[data-s]'), id = s && (s.dataset.n || s.dataset.s); if (!s) return;
     if (editing.dataset.r) post({ type: 'text', id: id, key: editing.dataset.r, rich: true, value: editing.innerHTML });
-    else post({ type: 'text', id: id, key: editing.dataset.e, value: editing.innerText.replace(/\u00a0/g, ' ').replace(/\n$/, '') });
+    else post({ type: 'text', id: id, key: editing.dataset.e, value: words(editing).replace(/\u00a0/g, ' ').replace(/\n$/, '') });
   }
   d.addEventListener('input', function (e) { typed = true; if (e.target === editing) { if (editing.innerHTML === '<br>') editing.innerHTML = ''; send(); fit(); outline(); frame(); } });
   d.addEventListener('paste', function (e) { if (!editing) return; e.preventDefault(); d.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
@@ -327,14 +346,14 @@
   var owner = function (n) { var b = n && n.dataset.e && n.closest('[data-b]'); return b && /^(heading|quote)$/.test(b.dataset.k) && /^blocks\.\d+\.(words|quote)$/.test(n.dataset.e) ? b : null; };
   function tools() {
     var n = editing, rich = n && n.dataset.r, b = owner(n), host = n && n.closest('[data-b]');
-    if (!n || (!rich && !b) || opts.thumb || opts.browse) { fmt.style.display = 'none'; return; }
-    fmt.className = 'ps-fmt ' + (rich ? 'rich' : 'plain'); fmt.style.display = 'block';
+    if (!n || (!rich && !n.dataset.e) || opts.thumb || opts.browse) { fmt.style.display = 'none'; return; }
+    fmt.className = 'ps-fmt ' + (rich ? 'rich' : b ? 'plain' : 'plain bare') + (/\bpal\b/.test(fmt.className) ? ' pal' : '') + (/\bpen\b/.test(fmt.className) ? ' pen' : ''); fmt.style.display = 'block';
     if (rich) {
       var v = String(d.queryCommandValue('formatBlock') || 'p').toLowerCase(), s = getSelection(), at = s.rangeCount && s.anchorNode, blkEl = at && (at.nodeType === 1 ? at : at.parentNode).closest('p,h1,h2,h3,h4,blockquote,li,code');
       if (blkEl && blkEl.closest('code')) v = 'code'; else if (v === 'p' && blkEl && blkEl.classList.contains('p1')) v = 'p1'; else if (v === 'p' && blkEl && blkEl.classList.contains('p3')) v = 'p3';
       $('[data-c=block]', fmt).value = /^(h[1-4]|p1?|p3|blockquote|code)$/.test(v) ? v : 'p';
       ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList', 'justifyCenter', 'justifyRight', 'justifyFull'].forEach(function (c) { var x = $('[data-c=' + c + ']', fmt); try { x.classList.toggle('on', d.queryCommandState(c)); } catch (y) {} });
-    } else { $('[data-c=size]', fmt).value = b.dataset.sz || 'm'; ['left', 'center', 'right'].forEach(function (a) { $('[data-c=a-' + a + ']', fmt).classList.toggle('on', (b.className.match(/\bal-(\w+)/) || [])[1] === a); }); }
+    } else if (b) { $('[data-c=size]', fmt).value = b.dataset.sz || 'm'; ['left', 'center', 'right'].forEach(function (a) { $('[data-c=a-' + a + ']', fmt).classList.toggle('on', (b.className.match(/\bal-(\w+)/) || [])[1] === a); }); }
     ['top', 'mid', 'end'].forEach(function (v) { $$('[data-c=v-' + v + ']', fmt).forEach(function (x) { x.style.display = host && /^(heading|text|quote)$/.test(host.dataset.k) ? '' : 'none'; x.classList.toggle('on', !!host && ((host.className.match(/\bva-(\w+)/) || [])[1] || 'top') === v); }); });
     var r = n.getBoundingClientRect(), s2 = getSelection(), q = s2.rangeCount && !s2.isCollapsed ? s2.getRangeAt(0).getBoundingClientRect() : null, top = (q && q.height ? Math.min(q.top, r.top) : r.top) - fmt.offsetHeight - 10;
     fmt.style.left = Math.max(6, Math.min(innerWidth - fmt.offsetWidth - 6, r.left)) + scrollX + 'px'; fmt.style.top = Math.max(scrollY + 4, top + scrollY) + 'px';
@@ -343,12 +362,13 @@
   d.addEventListener('selectionchange', tools); addEventListener('scroll', function () { if (editing) tools(); }, { passive: true });
   var range = null, saved = null;
   // Colors are applied with a marker that is then swapped for a theme color class, so text follows the palette.
-  var MARK = { '': 'rgb(10, 11, 0)', accent: 'rgb(10, 11, 1)', accent2: 'rgb(10, 11, 2)', muted: 'rgb(10, 11, 3)', dark: 'rgb(10, 11, 4)', light: 'rgb(10, 11, 5)' };
+  var MARK = { '': 'rgb(10, 11, 0)', accent: 'rgb(10, 11, 1)', accent2: 'rgb(10, 11, 2)', muted: 'rgb(10, 11, 3)', dark: 'rgb(10, 11, 4)', light: 'rgb(10, 11, 5)', any: 'rgb(10, 11, 30)' }; TC.forEach(function (t, i) { if (!(t[0] in MARK)) MARK[t[0]] = 'rgb(10, 11, ' + (6 + i) + ')'; });
+  var anyC = '';
   function recolor(n) {
     n.querySelectorAll('span[style],font[color]').forEach(function (x) {
       var c = x.style.color || '', k = null; if (x.tagName === 'FONT') { var t = d.createElement('span'); t.style.color = x.getAttribute('color'); c = t.style.color; }
       for (var m in MARK) if (MARK[m] === c) k = m; if (k === null) return;
-      var y = d.createElement('span'); if (k) y.className = 'tc-' + k; while (x.firstChild) y.appendChild(x.firstChild);
+      var y = d.createElement('span'); if (k === 'any') { y.className = 'tc-' + anyC.slice(1); y.style.color = anyC; } else if (k) y.className = 'tc-' + k; while (x.firstChild) y.appendChild(x.firstChild);
       if (k) x.replaceWith(y); else x.replaceWith.apply(x, Array.prototype.slice.call(y.childNodes));
     });
     n.querySelectorAll('span[class^=tc-] span[class^=tc-]').forEach(function (x) { if (!x.textContent) x.remove(); });
@@ -359,9 +379,10 @@
     d.execCommand('formatBlock', false, v === 'p1' || v === 'p3' ? 'p' : v);
     var b = getSelection().anchorNode; b = b && (b.nodeType === 1 ? b : b.parentNode).closest('p'); if (b && editing.contains(b)) { b.classList.remove('p1', 'p3'); if (v === 'p1' || v === 'p3') b.classList.add(v); }
   }
-  fmt.addEventListener('mousedown', function (e) { if (!e.target.closest('select')) e.preventDefault(); else if (getSelection().rangeCount) saved = getSelection().getRangeAt(0).cloneRange(); });
+  fmt.addEventListener('mousedown', function (e) { if (!e.target.closest('select,.ps-any')) e.preventDefault(); else if (getSelection().rangeCount) saved = getSelection().getRangeAt(0).cloneRange(); });
   fmt.addEventListener('change', function (e) {
     var t = e.target, n = editing; if (!n) return; var b = owner(n);
+    if (t.type === 'color') { anyC = t.value.toLowerCase(); n.focus(); if (saved) { var sc = getSelection(); sc.removeAllRanges(); sc.addRange(saved); } d.execCommand('styleWithCSS', false, true); d.execCommand('foreColor', false, MARK.any); d.execCommand('styleWithCSS', false, false); recolor(n); fmt.classList.remove('pal'); send(); return; }
     // Size and alignment show at once on the block being typed in, which is not redrawn until typing ends.
     if (t.dataset.c === 'size' && b) { b.dataset.sz = t.value; Array.prototype.forEach.call(b.querySelectorAll('[class*="sz-"]'), function (x) { x.className = x.className.replace(/\bsz-\w+/, 'sz-' + t.value); }); tools(); return post({ type: 'blockset', id: idOf(b), block: b.dataset.b, key: 'size', value: t.value }); }
     if (t.dataset.c === 'block') { n.focus(); if (saved) { var s = getSelection(); s.removeAllRanges(); s.addRange(saved); } style(t.value); send(); tools(); }
@@ -369,7 +390,9 @@
   fmt.addEventListener('click', function (e) {
     var t = e.target.closest('[data-tc]'), b = e.target.closest('button'), n = editing; if (!b || !n) return; var c = b.dataset.c;
     if (t) { d.execCommand('styleWithCSS', false, true); d.execCommand('foreColor', false, MARK[t.dataset.tc]); d.execCommand('styleWithCSS', false, false); recolor(n); fmt.classList.remove('pal'); send(); return; }
-    if (c === 'color') { fmt.classList.toggle('pal'); return; }
+    if ('ul' in b.dataset) { mark(b.dataset.ul); fmt.classList.remove('pen'); typed = true; send(); tools(); return; }
+    if (c === 'color') { var rs = getComputedStyle(d.documentElement); fmt.querySelectorAll('[data-tc^=x]').forEach(function (x) { x.style.display = rs.getPropertyValue('--' + x.dataset.tc).trim() ? '' : 'none'; }); fmt.classList.remove('pen'); fmt.classList.toggle('pal'); return; }
+    if (c === 'pen') { fmt.classList.remove('pal'); fmt.classList.toggle('pen'); return; }
     if (/^v-/.test(c)) { var hb = n.closest('[data-b]'); if (hb) { hb.classList.remove('va-mid', 'va-end'); if (c !== 'v-top') hb.classList.add('va-' + c.slice(2)); tools(); post({ type: 'blockset', id: idOf(hb), block: hb.dataset.b, key: 'va', value: c.slice(2) }); } return; }
     if (/^a-/.test(c)) { var bk = owner(n); if (!bk) return; bk.classList.remove('al-left', 'al-center', 'al-right'); bk.classList.add('al-' + c.slice(2)); tools(); return post({ type: 'blockset', id: idOf(bk), block: bk.dataset.b, key: 'align', value: c.slice(2) }); }
     if (c === 'link') { range = { r: getSelection().getRangeAt(0).cloneRange(), n: n }; return post({ type: 'askLink' }); }

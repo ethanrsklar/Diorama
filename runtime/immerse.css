@@ -40,6 +40,11 @@ body:has(.x-hud) :is(.x-idx,.x-says){bottom:58px!important}body:has(.x-hud) .x-c
 .xl-liquid{background:radial-gradient(70% 60% at 25% 30%,var(--a1),transparent),radial-gradient(60% 60% at 80% 70%,var(--a2),transparent),var(--bg)}
 .xl-hills{background:linear-gradient(var(--a2),color-mix(in srgb,var(--a2) 55%,var(--bg)) 62%,var(--a1) 62.5%,var(--bg))}
 .xl-floor{background:linear-gradient(var(--bg) 40%,color-mix(in srgb,var(--a1) 40%,var(--bg)) 55%,var(--bg) 55.3%)}
+.xl-gradient{background:radial-gradient(60% 70% at 28% 28%,var(--a1),transparent),radial-gradient(60% 70% at 76% 74%,var(--a2),transparent),var(--bg)}
+.xl-clouds,.xl-sea{background:linear-gradient(color-mix(in srgb,var(--a2) 60%,#6aa5e0),color-mix(in srgb,var(--a2) 35%,#fff))}
+.xl-velvet{background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--a1) 40%,#000) 0,var(--a1) 4vw,color-mix(in srgb,var(--a1) 30%,#000) 8vw)}
+.xl-rays{background:repeating-conic-gradient(from 0deg at 50% 68%,color-mix(in srgb,var(--a1) 60%,var(--bg)) 0 8deg,var(--bg) 8deg 16deg)}
+.xl-spots{background:radial-gradient(var(--a1) 34%,transparent 36%) 0 0/60px 60px,var(--bg)}
 .xl-dither{background:radial-gradient(var(--a1) 30%,transparent 32%) 0 0/6px 6px,var(--bg)}
 .x-world{position:fixed;z-index:-1}.x-world>canvas{position:absolute;inset:0;height:100%}
 body.x-wl{background:none}html:has(body.x-wl){background:var(--pg)}body.x-wl{isolation:isolate}
@@ -348,6 +353,17 @@ html:not(.imm) .x-reveal .x-copy{position:absolute;bottom:0}.x-rv{position:relat
 .x-under{display:none}@media(max-width:720px){.imm .x-pg>*{display:none!important}.imm .x-under{display:block;position:absolute;left:0;right:0;bottom:clamp(28px,7svh,70px);padding:0 var(--gut);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}.imm .x-under.on{opacity:1;visibility:visible}.x-under p{margin-top:.6em}.imm .x-museum:not(.x-flat) .x-lead0{padding-bottom:96px}.imm .x-museum .x-tip2{left:0;right:0!important;text-align:center}}
 .imm .x-city:is(.xy-day,.xy-model) :is(.x-cap,.x-intro){text-shadow:0 0 14px #fff,0 0 5px #fff}
 html:not(.imm) :is(.x-globe,.x-buried)>.x-stg>.x-pic{padding-top:90px}
+
+.x-holes{display:none}.imm :is(.x-museum,.x-globe):not(.x-flat) .x-holes{display:block;position:absolute;inset:0;overflow:hidden;perspective-origin:50% 50%}.x-hole{position:absolute;left:50%;top:50%;background:#000;overflow:hidden;transform-origin:50% 50%;backface-visibility:visible}.x-hole>:is(video,.wv,img){width:100%;height:100%;object-fit:cover;display:block}
+.imm .x-buried:not(.x-flat) .x-pic.film{display:block;position:absolute;inset:0;max-height:none}.x-pic.film>:is(video,.wv){width:100%;height:100%;object-fit:cover}
+.imm .x-dial .x-sp.film{display:block;position:absolute;inset:0;margin:0;aspect-ratio:auto;opacity:var(--cl,1)}.x-sp.film>*{width:100%;height:100%;object-fit:cover}.imm .x-sp.film::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(0,0,0,.62))}.imm .x-st .x-sc{position:relative}
+.imm .x-ph:has(video){display:block;position:absolute;left:50%;top:-30vh;width:80px;padding:0;opacity:.01;pointer-events:none}
+.x-key>:is(video,.wv){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.x-ly.pic>:is(video,.wv){width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+.imm .x-cutup.live>:is(video,.wv){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:max(.01,var(--al,0));transition:opacity .15s;pointer-events:none}.x-sd :is(canvas,i){display:block;width:100%;height:100%;background:var(--a2)}
+.peg video,.x-peg video{width:100%;height:100%;object-fit:cover}
+/* A picture or video behind a long scene stays on screen for all of it. */
+.imm:not(.ps-edit) .s:has(.x-trk:not(.x-flat))>.bgi{overflow:clip}.imm:not(.ps-edit) .s:has(.x-trk:not(.x-flat))>.bgi>:first-child{position:sticky;top:0;height:100svh!important}
+.s:is(.has-bg,.x-has) :is(.x-theatre,.x-popup,.x-table)>.x-stg{background:none!important}.s:is(.has-bg,.x-has) .x-buried>.x-stg{background:none}
 
 /* ---------- headings that arrive ---------- */
 .xw{display:inline-block;white-space:nowrap}.xc{display:inline-block}

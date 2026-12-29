@@ -1,5 +1,12 @@
 const MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => MAP[c]);
+// Words can carry a drawn mark, written {wave:like this} in plain text fields. Only c.text() draws it; everywhere else
+// (page titles, labels, lists) the words come out by themselves.
+export const MARKS = [['line', 'Underline'], ['wave', 'Wavy'], ['sketch', 'Hand drawn'], ['double', 'Double'], ['dash', 'Dashed'], ['marker', 'Highlighter'], ['circle', 'Circled'], ['box', 'Boxed'], ['strike', 'Crossed out']];
+const MARKED = new RegExp(`\\{(${MARKS.map(([k]) => k).join('|')}):([^{}\\n]+)\\}`, 'g');
+export const unmark = (s) => String(s ?? '').replace(MARKED, '$2');
+export const marks = (html) => html.replace(MARKED, '<span class="ul ul-$1">$2</span>');
+export const escMarked = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => MAP[c]);
+export const esc = (s) => escMarked(unmark(s));
 export const clamp = (n, a, b) => Math.min(b, Math.max(a, Number.isFinite(+n) ? +n : a));
 export const uid = () => {
   const b = new Uint8Array(8);

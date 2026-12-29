@@ -6,6 +6,7 @@ import { cleanFields } from '../shared/sections.js';
 import { mediaFrom } from '../shared/render.js';
 import { DEMO } from '../shared/demo.js';
 import { uid, webId, webVideo } from '../shared/util.js';
+import { toneHex, readableOn, EXTRAS } from '../shared/theme.js';
 import { variantsOf, COLLECTIONS } from '../shared/collections.js';
 
 export function thumbUrl(id, media, siteId) {
@@ -30,9 +31,21 @@ const Select = ({ f, v, set }) => f.view === 'looks' ? html`<${Looks} f=${f} v=$
   ? html`<${Wrap} f=${f} group><div class="seg">${f.options.map(([o, l]) => html`<button type="button" aria-pressed=${v === o} onClick=${() => set(o)}>${l}</button>`)}</div><//>`
   : html`<${Wrap} f=${f}><select value=${v} onChange=${(e) => set(e.target.value)}>${f.options.map(([o, l]) => html`<option value=${o} selected=${o === v}>${l}</option>`)}</select><//>`;
 const Toggle = ({ f, v, set }) => html`<label class="f tog"><input type="checkbox" checked=${!!v} onChange=${(e) => set(e.target.checked)} /><span>${f.label}${f.hint && html`<small>${f.hint}</small>`}</span></label>`;
-function Color({ f, v, set }) {
+// The site's own colors, with a lighter and a darker version of each accent. Used wherever a color is picked.
+const PAL = [['accent', 'Accent'], ['accent-l', 'Lighter accent'], ['accent-d', 'Darker accent'], ['second', 'Second accent'], ['second-l', 'Lighter second accent'], ['second-d', 'Darker second accent'], ['ink', 'Text'], ['paper', 'Background'], ['tint', 'Tint']];
+const palette = (t) => [...PAL, ...EXTRAS.filter((k) => t[k]).flatMap((k) => [[k, `Extra color ${k[1]}`], [k + '-l', `Lighter extra ${k[1]}`], [k + '-d', `Darker extra ${k[1]}`]])];
+// A color inside an element: a palette color, which follows the palette when it changes, or any color at all.
+function Tone({ f, v, set, c }) {
+  const t = c.doc.theme, own = /^#/.test(v || ''), same = { accent2: 'second', fg: 'ink', bg: 'paper' }, base = f.options.map(([k, l]) => [k, l]), has = new Set(base.map(([k]) => same[k] || k)), more = palette(t).filter(([k]) => !has.has(k)), special = { auto: 'none', line: 'none', none: 'none', same: 'none', glow: `radial-gradient(circle at 80% 90%,${t.accent},transparent 70%),radial-gradient(circle at 10% 0,${t.accent2},transparent 70%),#111` };
+  const name = own ? v : [...base, ...more].find(([k]) => k === v)?.[1];
+  return html`<${Wrap} f=${f} group><div class="tones">${[...base, ...more].map(([k, l]) => html`<button type="button" title=${l} aria-label=${l} aria-pressed=${v === k} class=${special[k] === 'none' ? 'no' : ''} onClick=${() => set(k)}><i style=${special[k] === 'none' ? '' : `background:${special[k] || toneHex(t, k)}`}></i></button>`)}<label class=${'any' + (own ? ' on' : '')} title="Any color"><input type="color" aria-label=${f.label + ', any color'} value=${own ? v : toneHex(t, v)} onInput=${(e) => set(e.target.value, true)} /><i style=${own ? `background:${v}` : ''}></i></label></div><small>${name || ''}</small><//>`;
+}
+// Bold, italic, underline and capitals, for every heading, link or button on the site at once.
+const Format = ({ f, v = '', set }) => html`<${Wrap} f=${f} group><div class="fmtb">${[['b', 'Bold', html`<b>B</b>`], ['i', 'Italic', html`<i>I</i>`], ['u', 'Underline', html`<u>U</u>`], ['c', 'All capitals', 'AA']].map(([k, l, x]) => html`<button type="button" aria-label=${l} title=${l} aria-pressed=${v.includes(k)} onClick=${() => set(v.includes(k) ? v.replace(k, '') : v + k)}>${x}</button>`)}</div><//>`;
+const Swatches = ({ c, v, set }) => (c?.doc?.theme ? html`<div class="tones sm">${palette(c.doc.theme).map(([k, l]) => { const h = toneHex(c.doc.theme, k); return html`<button type="button" title=${l} aria-label=${l} aria-pressed=${v === h} onClick=${() => set(h)}><i style=${`background:${h}`}></i></button>`; })}</div>` : '');
+function Color({ f, v, set, c, value }) {
   const [t, setT] = useState(null);
-  return html`<${Wrap} f=${f} group><div class="col"><input type="color" aria-label=${f.label} value=${v || '#ffffff'} class=${v ? '' : 'none'} onInput=${(e) => set(e.target.value, true)} /><input type="text" aria-label=${f.label + ' hex value'} value=${t ?? (v || '')} placeholder="None" maxlength="7" onInput=${(e) => { const x = e.target.value.trim(); setT(x); const h = x.startsWith('#') ? x : '#' + x; if (/^#[0-9a-f]{6}$/i.test(h)) set(h.toLowerCase(), true); }} onBlur=${() => setT(null)} />${f.clear && v ? html`<${IconBtn} n="x" label="Clear" onClick=${() => set('')} />` : ''}</div><//>`;
+  return html`<${Wrap} f=${f} group><div class="col"><input type="color" aria-label=${f.label} value=${v || '#ffffff'} class=${v ? '' : 'none'} onInput=${(e) => set(e.target.value, true)} /><input type="text" aria-label=${f.label + ' hex value'} value=${t ?? (v || '')} placeholder="None" maxlength="7" onInput=${(e) => { const x = e.target.value.trim(); setT(x); const h = x.startsWith('#') ? x : '#' + x; if (/^#[0-9a-f]{6}$/i.test(h)) set(h.toLowerCase(), true); }} onBlur=${() => setT(null)} />${f.clear && v ? html`<${IconBtn} n="x" label="Clear" onClick=${() => set('')} />` : ''}</div>${value !== c?.doc?.theme && html`<${Swatches} c=${c} v=${v} set=${set} />`}<//>`;
 }
 function Font({ f, v, set, c }) {
   const [open, setOpen] = useState(false); const mine = (c.doc?.fonts || []).map((x) => ({ id: 'c:' + x.media, name: x.name })); const list = [...mine, ...FONTS]; const cur = list.find((x) => x.id === v);
@@ -41,7 +54,7 @@ function Font({ f, v, set, c }) {
 const POS = ['tl', 'tc', 'tr', 'cl', 'cc', 'cr', 'bl', 'bc', 'br'];
 const POSN = ['Top left', 'Top center', 'Top right', 'Middle left', 'Middle', 'Middle right', 'Bottom left', 'Bottom center', 'Bottom right'];
 const Position = ({ f, v, set }) => html`<${Wrap} f=${f} group><div class="pos">${POS.map((p, i) => html`<button type="button" aria-label=${POSN[i]} title=${POSN[i]} aria-pressed=${v === p} onClick=${() => set(p)}></button>`)}</div><//>`;
-const Scheme = ({ f, v, set, c }) => { const t = c.doc.theme; const bg = { base: t.bg, tint: t.tint, inverse: t.fg, accent: t.accent }; const fg = { base: t.fg, tint: t.fg, inverse: t.bg, accent: t.bg }; return html`<${Wrap} f=${f} group><div class="sch">${f.options.map(([o, l]) => html`<button type="button" aria-pressed=${v === o} onClick=${() => set(o)}><i style=${`background:${bg[o]};color:${fg[o]}`}>Aa</i>${l}</button>`)}</div><//>`; };
+const Scheme = ({ f, v, set, c }) => { const t = c.doc.theme; const bg = { base: t.bg, tint: t.tint, inverse: t.fg, accent: t.accent, second: t.accent2, ...Object.fromEntries(EXTRAS.map((k) => [k, t[k]])) }; const fg = { base: t.fg, tint: t.fg, inverse: t.bg, accent: t.bg, second: readableOn(t.accent2, t.fg, t.bg), ...Object.fromEntries(EXTRAS.map((k) => [k, t[k] ? readableOn(t[k], t.fg, t.bg) : ''])) }; return html`<${Wrap} f=${f} group><div class="sch">${f.options.filter(([o]) => bg[o]).map(([o, l]) => html`<button type="button" aria-pressed=${v === o} onClick=${() => set(o)}><i style=${`background:${bg[o]};color:${fg[o]}`}>Aa</i>${l}</button>`)}</div><//>`; };
 
 // Takes a YouTube or Vimeo link in place of a file.
 export function VideoLink({ onAdd }) {
@@ -72,7 +85,7 @@ export function Items({ f, v = [], set, c }) {
 export function Gallery({ f, v = [], set, c }) {
   const [sel, setSel] = useState(null); const it = v.find((x) => x.id === sel);
   const add = () => c.pickMedia({ accept: 'visual', multi: true }).then((r) => r && set([...v, ...r.map((m) => ({ id: uid(), media: m, caption: '', href: '' }))]));
-  return html`<div class="f" role="group" aria-label=${f.label}><span>${f.label} <em>${v.length || ''}</em></span><button type="button" class="b full" onClick=${add}><${Icon} n="plus" s="16" /> Add images</button>
+  return html`<div class="f" role="group" aria-label=${f.label}><span>${f.label} <em>${v.length || ''}</em></span><button type="button" class="b full" onClick=${add}><${Icon} n="plus" s="16" /> Add pictures or videos</button>
     <${Sortable} items=${v} cls="tiles" onMove=${(a, b) => set(move([...v], a, b))}>${(x, i, h) => { const u = thumbUrl(x.media, c.media, c.siteId); return html`<button type="button" ...${h} class=${'tile' + (sel === x.id ? ' on' : '')} aria-label=${`Image ${i + 1}${x.caption ? ', ' + x.caption : ''}`} onClick=${() => setSel(sel === x.id ? null : x.id)}>${u ? html`<img src=${u} alt="" loading="lazy" draggable=${false} />` : html`<span>${webVideo(x.media)?.name || c.media[x.media]?.name || 'Removed'}</span>`}</button>`; }}<//>
     ${it && html`<div class="sub"><${Fields} fields=${[{ key: 'caption', type: 'text', label: 'Caption' }, { key: 'href', type: 'link', label: 'Link instead of opening full screen' }]} value=${it} onChange=${(k, x, live) => set(v.map((y) => (y.id === sel ? { ...y, [k]: x } : y)), live)} c=${c} /><div class="row">${!it.media.includes(':') && html`<button type="button" class="b ghost sm" onClick=${() => c.editAlt(it.media)}>Describe image</button>`}<button type="button" class="b ghost sm" onClick=${() => { set(v.filter((y) => y.id !== sel)); setSel(null); }}>Remove from gallery</button></div></div>`}</div>`;
 }
@@ -80,5 +93,5 @@ export function Gallery({ f, v = [], set, c }) {
 const Variants = (p) => { const all = variantsOf(p.value || {}); return html`${all.length > 0 && html`<p class="lede">${all.length} ${all.length === 1 ? 'combination' : 'combinations'} from your options. Add a row for any that needs its own price, SKU or photo.</p>`}<${Items} ...${p} />${all.length > (p.v?.length || 0) && html`<button type="button" class="b ghost full vfill" onClick=${() => p.set(all.map((x) => p.v.find((y) => y.name.toLowerCase().replace(/\s*\/\s*/g, '/') === x.name.toLowerCase().replace(/\s*\/\s*/g, '/')) || { id: uid(), name: x.name, sku: '', price: 0, image: '', sold: false }))}>Add a row for each</button>`}`; };
 const Rich = ({ f, v, set }) => html`<div class="f note"><span>${f.label}</span>${v ? html`<small>Click the text on the page to edit it.</small>` : html`<button type="button" class="b ghost full" onClick=${() => set('<p>Write something here.</p>')}><${Icon} n="plus" s="16" /> Add ${f.label.toLowerCase()}</button>`}</div>`;
 
-const KINDS = { num: Num, date: DateTime, coll: Coll, text: Text, textarea: Area, code: Area, range: Range, select: Select, toggle: Toggle, color: Color, font: Font, position: Position, scheme: Scheme, media: MediaField, link: LinkField, items: Items, gallery: Gallery, rich: Rich };
+const KINDS = { num: Num, date: DateTime, coll: Coll, text: Text, textarea: Area, code: Area, range: Range, select: Select, tone: Tone, format: Format, toggle: Toggle, color: Color, font: Font, position: Position, scheme: Scheme, media: MediaField, link: LinkField, items: Items, gallery: Gallery, rich: Rich };
 export const Fields = ({ fields, value, onChange, c }) => fields.filter((f) => !f.hidden && !(LOCAL ? f.server : f.local) && (!f.when || f.when(value))).map((f) => html`<${f.key === 'variants' ? Variants : KINDS[f.type]} key=${(value.id || '') + f.key} f=${f} v=${value[f.key]} set=${(x, live) => onChange(f.key, x, live)} c=${c} value=${value} />`);
